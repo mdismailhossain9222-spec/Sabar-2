@@ -2,8 +2,7 @@
 
 import React, { useState } from "react";
 import { motion } from "framer-motion";
-import { Mail, Lock, Eye, EyeOff, ArrowRight, Shield } from "lucide-react";
-import { signInWithPassword } from "@/lib/auth/supabase-auth";
+import { Mail, ArrowRight } from "lucide-react";
 
 interface LoginFormProps {
   onLoginSuccess: () => void;
@@ -11,8 +10,6 @@ interface LoginFormProps {
 
 export function LoginForm({ onLoginSuccess }: LoginFormProps) {
   const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -20,22 +17,31 @@ export function LoginForm({ onLoginSuccess }: LoginFormProps) {
     e.preventDefault();
     setError(null);
 
-    if (!email.trim() || !password) {
-      setError("Please enter your email and password");
+    if (!email.trim()) {
+      setError("Please enter your email");
       return;
     }
 
     setIsLoading(true);
 
-    const result = await signInWithPassword(email.trim(), password);
+    try {
+      const res = await fetch("/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: email.trim() }),
+      });
 
-    if (!result.success) {
+      if (res.ok) {
+        onLoginSuccess();
+      } else {
+        const data = await res.json().catch(() => ({}));
+        setError(data.error || "Access denied");
+      }
+    } catch {
+      setError("Network error");
+    } finally {
       setIsLoading(false);
-      setError(result.error || "Login failed");
-      return;
     }
-
-    onLoginSuccess();
   };
 
   return (
@@ -48,13 +54,13 @@ export function LoginForm({ onLoginSuccess }: LoginFormProps) {
       >
         <div className="text-center mb-8">
           <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-gradient-to-br from-[#E87272]/20 to-[#4A0E17]/40 border border-[#E87272]/40 mb-6">
-            <Shield className="w-8 h-8 text-[#E87272]" strokeWidth={1.5} />
+            <span className="font-serif text-2xl text-[#E87272]">S</span>
           </div>
           <h1 className="font-serif text-3xl sm:text-4xl text-[#FAF5EF] tracking-[-0.02em]">
             Dashboard Access
           </h1>
           <p className="mt-3 text-sm text-[#C4B5A6]/75 max-w-xs mx-auto">
-            Sign in to access the Sabr By Simran Maison Admin Suite
+            Enter your authorized email to access the Sabr By Simran Admin Suite
           </p>
         </div>
 
@@ -81,36 +87,6 @@ export function LoginForm({ onLoginSuccess }: LoginFormProps) {
             </div>
           </div>
 
-          <div>
-            <label htmlFor="password" className="block text-[11px] uppercase tracking-wider text-[#C4B5A6]/80 mb-1.5">
-              Password
-            </label>
-            <div className="relative">
-              <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-[#C4B5A6]/60" strokeWidth={1.5} />
-              <input
-                id="password"
-                type={showPassword ? "text" : "password"}
-                autoComplete="current-password"
-                value={password}
-                onChange={(e) => {
-                  setPassword(e.target.value);
-                  setError(null);
-                }}
-                placeholder="••••••••"
-                disabled={isLoading}
-                className="w-full pl-12 pr-14 py-3.5 rounded-xl bg-black/45 border border-[#FAF5EF]/15 text-sm text-[#FAF5EF] placeholder-[#C4B5A6]/45 focus:border-[#E87272] focus:outline-none disabled:opacity-50"
-              />
-              <button
-                type="button"
-                onClick={() => setShowPassword(!showPassword)}
-                className="absolute right-4 top-1/2 -translate-y-1/2 text-[#C4B5A6]/60 hover:text-[#FAF5EF] transition-colors"
-                aria-label={showPassword ? "Hide password" : "Show password"}
-              >
-                {showPassword ? <EyeOff className="w-5 h-5" strokeWidth={1.5} /> : <Eye className="w-5 h-5" strokeWidth={1.5} />}
-              </button>
-            </div>
-          </div>
-
           {error && (
             <motion.div
               initial={{ opacity: 0, y: -10 }}
@@ -129,7 +105,7 @@ export function LoginForm({ onLoginSuccess }: LoginFormProps) {
             {isLoading ? (
               <>
                 <span className="animate-spin inline-block w-5 h-5 border-2 border-[#E87272]/30 border-t-[#E87272] rounded-full" />
-                <span>Signing in...</span>
+                <span>Verifying...</span>
               </>
             ) : (
               <>
