@@ -414,18 +414,39 @@ const app = new Hono<{ Bindings: Bindings }>()
   // This enables client-side React Router on Cloudflare Workers assets
   // ──────────────────────────────────────────────────────────────
   app.all("*", async (c) => {
-    // Skip API routes — let them fall through to existing handlers or return 404
+    // Skip API routes - let them be handled by the API handlers above
     if (c.req.path.startsWith("/api/")) {
       return c.notFound();
     }
-    // Serve the SPA entry point for all other routes (React Router handles them client-side)
+
+    // For static assets (JS, CSS, images, fonts), let Cloudflare Assets handle them
+    // These are typically requested with specific paths that include extensions
+    const isStaticAsset = /\.(js|css|png|jpg|jpeg|gif|svg|woff|woff2|ttf|eot|ico|webp|avif|mp4|webm|json|txt|xml|pdf|map)$/i.test(c.req.path);
+
+    if (isStaticAsset) {
+      try {
+        const assetRequest = new Request(c.req.url, c.req);
+        const assetResponse = await c.env.ASSETS?.fetch?.(assetRequest) ?? null;
+        if (assetResponse && assetResponse.status === 200) {
+          return assetResponse;
+        }
+      } catch (e) {
+        console.warn("[Worker] Static asset fetch failed:", e);
+      }
+      return c.notFound();
+    }
+
+    // For all other routes (SPA routes like /checkout, /product/*, etc.), serve index.html
+    // The client-side React Router will handle the actual route
     try {
-      const indexHtml = await c.env.ASSETS?.fetch?.(new Request(new URL("/", c.req.url))) ?? null;
-      if (indexHtml && indexHtml.status === 200) {
-        return indexHtml;
+      const indexUrl = new URL("/", c.req.url);
+      const indexRequest = new Request(indexUrl, c.req);
+      const indexResponse = await c.env.ASSETS?.fetch?.(indexRequest) ?? null;
+      if (indexResponse && indexResponse.status === 200) {
+        return indexResponse;
       }
     } catch (e) {
-      console.warn("[Worker] Assets fetch failed:", e);
+      console.warn("[Worker] Index fetch failed:", e);
     }
     return c.html(`<html><body><a href="/">Home</a></body></html>`);
   });

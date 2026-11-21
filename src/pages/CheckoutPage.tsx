@@ -63,24 +63,59 @@ const EMIRATES = [
 ];
 
 const PAYMENT_OPTIONS: PaymentOption[] = [
-  { id: "apple", label: "Apple Pay", detail: "Instant · Face ID", icon: <span className="flex items-center"><svg className="h-4 w-3.5" viewBox="0 0 24 24" fill="currentColor"><path d="M19.5 5.5l-3.5 10 6.5 0 3.5-10ZM4.5 5.5l3.5 10 6.5 0 3.5-10Z"/></svg></span> },
-  { id: "google", label: "Google Pay", detail: "Instant · Wallet", icon: <span className="flex items-center"><svg className="h-4 w-4" viewBox="0 0 24 24" fill="currentColor"><path d="M12.5 11v4.5h4.5v-4.5H12.5Z"/></svg></span> },
+  {
+    id: "apple",
+    label: "Apple Pay",
+    detail: "Instant · Face ID",
+    icon: (
+      <svg className="h-5 w-5" viewBox="0 0 384 512" fill="currentColor" aria-hidden="true">
+        <path d="M318.7 268.7c-.2-36.7 16.4-64.4 50-84.8-18.8-26.9-47.2-41.7-84.7-44.6-35.5-2.8-74.3 20.7-88.5 20.7-15 0-49.4-19.7-76.4-19.7C63.3 141.2 4 184.8 4 273.5q0 39.3 14.4 81.2c12.8 36.7 59 126.7 107.2 125.2 25.2-.6 43-17.9 75.8-17.9 31.8 0 48.3 17.9 76.4 17.9 48.6-.7 90.4-82.5 102.6-119.3-65.2-30.7-61.7-90-61.7-91.9zm-56.6-164.2c27.3-32.4 24.8-61.9 24-72.5-24.1 1.4-52 16.4-67.9 34.9-17.5 19.8-27.8 44.3-25.6 71.9 26.1 2 49.9-11.4 69.5-34.3z" />
+      </svg>
+    ),
+  },
+  {
+    id: "google",
+    label: "Google Pay",
+    detail: "Instant · Wallet",
+    icon: (
+      <svg className="h-5 w-5" viewBox="0 0 24 24" aria-hidden="true">
+        <path fill="#4285F4" d="M21.6 12.2c0-.7-.1-1.4-.2-2H12v3.9h5.4a4.6 4.6 0 0 1-2 3v2.5h3.2c1.9-1.7 3-4.3 3-7.4Z" />
+        <path fill="#34A853" d="M12 22c2.7 0 4.9-.9 6.6-2.4l-3.2-2.5c-.9.6-2 1-3.4 1a6 6 0 0 1-5.6-4.1H3.1v2.6A10 10 0 0 0 12 22Z" />
+        <path fill="#FBBC05" d="M6.4 14a6 6 0 0 1 0-4V7.4H3.1a10 10 0 0 0 0 9.2L6.4 14Z" />
+        <path fill="#EA4335" d="M12 6a5.4 5.4 0 0 1 3.8 1.5l2.9-2.9A9.6 9.6 0 0 0 12 2a10 10 0 0 0-8.9 5.4L6.4 10A6 6 0 0 1 12 6Z" />
+      </svg>
+    ),
+  },
   {
     id: "card",
     label: "Visa / Mastercard",
     detail: "Credit & debit",
     icon: (
-      <span className="flex items-center" aria-hidden="true">
-        <span className="h-3 w-3 rounded-full bg-[#4A0E17]" />
-        <span className="-ml-1 h-3 w-3 rounded-full bg-[#9EB79B]/90" />
-      </span>
+      <svg className="h-5 w-8" viewBox="0 0 160 100" fill="none" aria-hidden="true">
+        {/* Visa logo */}
+        <text x="0" y="65" fontFamily="sans-serif" fontSize="32" fontWeight="bold" fill="#1A1F71" letterSpacing="-1">VISA</text>
+        {/* Mastercard logo */}
+        <g transform="translate(70, 40)">
+          <circle cx="20" cy="20" r="20" fill="#EB001B" />
+          <circle cx="40" cy="20" r="20" fill="#F79E1B" />
+          <circle cx="20" cy="20" r="20" fill="#F79E1B" style={{ mixBlendMode: "multiply" }} />
+          <circle cx="40" cy="20" r="20" fill="#EB001B" style={{ mixBlendMode: "multiply" }} />
+        </g>
+      </svg>
     ),
   },
   {
     id: "cod",
     label: "Cash on Delivery",
     detail: "Available in UAE",
-    icon: <TruckIcon className="h-4 w-4" />,
+    icon: (
+      <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <rect x="3" y="6.5" width="10.5" height="10" rx="1" />
+        <path d="M13.5 10h4l3 3v3.5h-7" />
+        <circle cx="7" cy="17.8" r="1.8" />
+        <circle cx="17" cy="17.8" r="1.8" />
+      </svg>
+    ),
   },
 ];
 
