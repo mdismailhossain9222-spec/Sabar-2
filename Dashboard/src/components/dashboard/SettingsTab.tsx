@@ -42,7 +42,7 @@ export function SettingsTab({ settings, onSaveSettings }: SettingsTabProps) {
             <span>Maison Governance &amp; Logistics</span>
           </div>
           <h2 className="font-serif text-3xl sm:text-4xl lg:text-[42px] text-[#FAF5EF] tracking-[-0.02em] leading-[1.12]">
-            Atelier Settings
+            Store Configuration
           </h2>
           <p className="text-sm text-[#C4B5A6]/75 mt-1.5">
             Configure Jumeirah flagship parameters, UAE white-glove chauffeur
@@ -60,11 +60,11 @@ export function SettingsTab({ settings, onSaveSettings }: SettingsTabProps) {
 
       <form onSubmit={handleSubmit} className="space-y-6">
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          {/* Maison Identity */}
+          {/* Store Information */}
           <div className="rounded-2xl p-6 sm:p-7 luxury-glass space-y-4">
             <div className="flex items-center gap-2 text-xs uppercase tracking-[0.2em] text-[#E87272] font-semibold">
               <Sparkles className="w-4 h-4" strokeWidth={1.5} />
-              <span>Maison Identity</span>
+              <span>Store Information</span>
             </div>
 
             <div>
@@ -148,7 +148,7 @@ export function SettingsTab({ settings, onSaveSettings }: SettingsTabProps) {
 
             <div>
               <label className="block text-[11px] uppercase tracking-wider text-[#C4B5A6]/75 mb-1.5">
-                Complimentary Chauffeur Threshold (AED)
+                Free Delivery Minimum (AED)
               </label>
               <input
                 type="number"
@@ -165,7 +165,7 @@ export function SettingsTab({ settings, onSaveSettings }: SettingsTabProps) {
 
             <div>
               <label className="block text-[11px] uppercase tracking-wider text-[#C4B5A6]/75 mb-1.5">
-                Couture Privé Auto-Enrollment Spend (AED)
+                VIP Auto-Enrollment Spend (AED)
               </label>
               <input
                 type="number"
@@ -200,7 +200,7 @@ export function SettingsTab({ settings, onSaveSettings }: SettingsTabProps) {
             <div className="pt-2 space-y-3">
               <label className="flex items-center justify-between p-3 rounded-xl bg-black/30 border border-[#FAF5EF]/10 cursor-pointer">
                 <span className="text-xs text-[#FAF5EF]">
-                  Enable WhatsApp Privé Stylist Concierge
+                  Enable WhatsApp Notifications
                 </span>
                 <input
                   type="checkbox"
@@ -249,7 +249,7 @@ export function SettingsTab({ settings, onSaveSettings }: SettingsTabProps) {
             disabled={saving}
             className="px-6 py-3 rounded-xl bg-gradient-to-r from-[#4A0E17] to-[#2B070D] border border-[#E87272]/60 text-xs font-medium text-[#FAF5EF] shadow-[0_0_22px_rgba(232,114,114,0.3)] hover:shadow-[0_0_32px_rgba(232,114,114,0.5)] transition-all"
           >
-            {saving ? "Synchronizing..." : "Save Maison Configuration"}
+            {saving ? "Synchronizing..." : "Save Settings"}
           </button>
         </div>
       </form>

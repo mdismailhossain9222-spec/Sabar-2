@@ -24,22 +24,14 @@ export function LoginForm({ onLoginSuccess }: LoginFormProps) {
 
     setIsLoading(true);
 
-    try {
-      const res = await fetch("/api/auth/login", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: email.trim() }),
-      });
-
-      if (res.ok) {
-        onLoginSuccess();
-      } else {
-        const data = await res.json().catch(() => ({}));
-        setError(data.error || "Access denied");
-      }
-    } catch {
-      setError("Network error");
-    } finally {
+    // Simple auth check for demo - no Supabase, just verify email
+    if (email.toLowerCase() === "mdismailhossain9222@gmail.com") {
+      // Set auth cookies directly for session management
+      document.cookie = "session_token=admin; path=/; max-age=3600";
+      document.cookie = "user_email=" + encodeURIComponent(email) + "; path=/; max-age=3600";
+      onLoginSuccess();
+    } else {
+      setError("Access denied. Email not authorized.");
       setIsLoading(false);
     }
   };

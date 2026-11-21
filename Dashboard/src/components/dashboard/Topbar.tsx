@@ -74,6 +74,12 @@ export function Topbar({
   creativeDirector,
 }: TopbarProps) {
   const [alerts, setAlerts] = useState<AtelierAlert[]>(INITIAL_ALERTS);
+
+  const userEmail = typeof document !== "undefined"
+    ? (document.cookie.match(/(?:^|;s*)user_email=([^;]*)/) || [])[1] || ""
+    : "";
+  const displayName = userEmail.includes("mdismailhossain") ? "Ismail" : creativeDirector;
+  const displayRole = userEmail.includes("mdismailhossain") ? "Owner" : "Creative Director";
   const [showNotifications, setShowNotifications] = useState(false);
   const [showProfileMenu, setShowProfileMenu] = useState(false);
   const [searchFocused, setSearchFocused] = useState(false);
@@ -387,16 +393,16 @@ export function Topbar({
             <div className="relative w-9 h-9 rounded-full overflow-hidden border border-[#E87272]/50 shadow-[0_0_15px_rgba(232,114,114,0.25)]">
               <img
                 src="/images/avatar-simran.jpg"
-                alt={creativeDirector}
+                alt={displayName}
                 className="w-full h-full object-cover"
               />
             </div>
             <div className="hidden sm:block text-left">
               <div className="text-xs font-semibold text-[#FAF5EF] leading-tight">
-                {creativeDirector}
+                {displayName}
               </div>
               <div className="text-[10px] uppercase tracking-[0.16em] text-[#E87272]">
-                Creative Director
+                displayRole
               </div>
             </div>
           </button>
@@ -412,19 +418,19 @@ export function Topbar({
                 <div className="flex items-center gap-3 pb-3 mb-3 border-b border-[#FAF5EF]/10">
                   <img
                     src="/images/avatar-simran.jpg"
-                    alt={creativeDirector}
+                    alt={displayName}
                     className="w-11 h-11 rounded-full object-cover border border-[#E87272]/50"
                   />
                   <div>
                     <div className="font-serif text-sm text-[#FAF5EF]">
-                      {creativeDirector}
+                      {displayName}
                     </div>
                     <div className="text-[11px] text-[#C4B5A6]/65">
-                      Founder &amp; Directrice
+                      Founder
                     </div>
                     <div className="inline-flex items-center gap-1 text-[10px] text-[#6EE7B7] mt-0.5">
                       <ShieldCheck className="w-3 h-3" strokeWidth={1.5} />
-                      Maison Keyholder
+                      Authorized
                     </div>
                   </div>
                 </div>

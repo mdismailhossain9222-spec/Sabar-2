@@ -34,31 +34,31 @@ const NAV_ITEMS: {
   {
     id: "overview",
     label: "Overview",
-    subtitle: "Maison Intelligence",
+    subtitle: "Overview",
     icon: LayoutGrid,
   },
   {
     id: "orders",
     label: "Orders",
-    subtitle: "Atelier Dispatch",
+    subtitle: "Orders",
     icon: ShoppingBag,
   },
   {
     id: "products",
     label: "Products",
-    subtitle: "Couture Lookbook",
+    subtitle: "Products",
     icon: Sparkles,
   },
   {
     id: "customers",
     label: "Customers",
-    subtitle: "Privé Clientèle",
+    subtitle: "Customers",
     icon: Users,
   },
   {
     id: "settings",
     label: "Settings",
-    subtitle: "Maison Config",
+    subtitle: "Settings",
     icon: Sliders,
   },
 ];
@@ -90,14 +90,14 @@ export function Sidebar({
                   <Crown className="w-3.5 h-3.5 text-[#E87272]" strokeWidth={1.5} />
                 </span>
                 <span className="text-[10px] uppercase tracking-[0.28em] text-[#E87272] font-medium">
-                  Maison Privée
+                  Admin Portal
                 </span>
               </div>
               <h1 className="font-serif text-2xl tracking-[-0.02em] text-[#FAF5EF] group-hover:text-white transition-colors">
                 Sabr By Simran
               </h1>
               <p className="text-[11px] uppercase tracking-[0.22em] text-[#C4B5A6]/60 mt-1">
-                Atelier Archive • Dubai
+                Store Management
               </p>
             </button>
 
@@ -115,7 +115,7 @@ export function Sidebar({
         <div className="px-4 py-6">
           <div className="px-3 mb-3 flex items-center justify-between">
             <span className="text-[10px] uppercase tracking-[0.22em] text-[#C4B5A6]/50 font-semibold">
-              Editorial Suite
+              Navigation
             </span>
             <span className="text-[10px] uppercase tracking-[0.15em] text-[#E87272]/80 font-mono">
               AW26
