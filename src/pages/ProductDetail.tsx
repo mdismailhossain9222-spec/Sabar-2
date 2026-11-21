@@ -33,28 +33,27 @@ import { Reveal } from "@/components/Reveal";
 /** Extra images per product for the gallery. */
 const GALLERY_IMAGES: Record<string, string[]> = {
   "black-swan": [
-    "/IMG_3076.JPG",
-    "/IMG_3083.JPG",
-    "/IMG_3084.JPG",
-    "/IMG_3086.JPG",
+    "/The Black Swan.JPG",
+    "/swan2.JPG",
+    "/swan3.png",
+    "/swan4.JPG",
   ],
   "eclat": [
-    "/IMG_3080.JPG",
-    "/IMG_3081.JPG",
-    "/IMG_3085.JPG",
-    "/IMG_3087.JPG",
+    "/The Éclat.png",
+    "/The 2.JPG",
+    "/the 3.JPG",
+    "/the 4.JPG",
   ],
   "espresso": [
-    "/IMG_3090.JPG",
-    "/IMG_3077.JPG",
-    "/IMG_3078.JPG",
-    "/IMG_3079.JPG",
+    "/The Espresso.png",
+    "/expresso 2.JPG",
+    "/expresso 3.JPG",
   ],
   "coco": [
-    "/IMG_3092.JPG",
-    "/IMG_3093.JPG",
-    "/IMG_3094.JPG",
-    "/IMG_3096.JPG",
+    "/The Coco.png",
+    "/coco2.JPG",
+    "/coco3.JPG",
+    "/coco4.JPG",
   ],
 };
 
