@@ -450,6 +450,21 @@ export function Topbar({
                     <span>Couture Privé Clientèle</span>
                     <ChevronRight className="w-3.5 h-3.5" strokeWidth={1.5} />
                   </button>
+                  <div className="border-t border-[#FAF5EF]/10 my-2 pt-2" />
+                  <button
+                    onClick={async () => {
+                      await fetch("/api/auth/logout", { method: "POST" });
+                      window.location.href = "/login";
+                    }}
+                    className="w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs text-[#E87272] hover:text-[#FAF5EF] hover:bg-[#E87272]/10 transition-colors"
+                  >
+                    <span>Sign Out</span>
+                    <svg className="w-3.5 h-3.5" strokeWidth={1.5} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+                      <polyline points="16 17 21 12 16 7" />
+                      <line x1="21" y1="12" x2="9" y2="12" />
+                    </svg>
+                  </button>
                 </div>
               </motion.div>
             )}

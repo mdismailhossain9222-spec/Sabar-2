@@ -3,35 +3,19 @@
 import React, { useState, useMemo } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
-  Plus,
   Search,
   Sparkles,
   Minus,
   Trash2,
-  X,
-  Check,
   Layers,
   Tag,
+  Plus,
 } from "lucide-react";
 import type { DashboardProduct, StockStatus } from "./types";
 import { StockStatusBadge } from "./StatusBadge";
 
 interface ProductsTabProps {
   products: DashboardProduct[];
-  showAddModal: boolean;
-  onOpenAddModal: () => void;
-  onCloseAddModal: () => void;
-  onCreateProduct: (payload: {
-    name: string;
-    collection: string;
-    category: string;
-    price: number;
-    stock: number;
-    image: string;
-    fabric: string;
-    sizes: string[];
-    description: string;
-  }) => Promise<void>;
   onUpdateStock: (productId: number, newStock: number) => Promise<void>;
   onDeleteProduct: (productId: number) => Promise<void>;
 }
@@ -49,10 +33,6 @@ const LOOKBOOK_GALLERY = [
 
 export function ProductsTab({
   products,
-  showAddModal,
-  onOpenAddModal,
-  onCloseAddModal,
-  onCreateProduct,
   onUpdateStock,
   onDeleteProduct,
 }: ProductsTabProps) {
@@ -60,25 +40,6 @@ export function ProductsTab({
   const [categoryFilter, setCategoryFilter] = useState("All");
   const [stockFilter, setStockFilter] = useState<"All" | StockStatus>("All");
   const [updatingId, setUpdatingId] = useState<number | null>(null);
-
-  // Add New Product Form State
-  const [name, setName] = useState("");
-  const [collection, setCollection] = useState("Nocturne d'Or AW26");
-  const [category, setCategory] = useState("Couture Abayas");
-  const [price, setPrice] = useState("5200");
-  const [stock, setStock] = useState("10");
-  const [image, setImage] = useState("/images/garment-1.jpg");
-  const [fabric, setFabric] = useState(
-    "100% Mulberry Silk Velvet & Rose-Gold Zardozi"
-  );
-  const [description, setDescription] = useState("");
-  const [selectedSizes, setSelectedSizes] = useState<string[]>([
-    "S",
-    "M",
-    "L",
-    "Custom",
-  ]);
-  const [submitting, setSubmitting] = useState(false);
 
   const categories = useMemo(() => {
     const unique = Array.from(new Set(products.map((p) => p.category)));
@@ -103,41 +64,8 @@ export function ProductsTab({
     });
   }, [products, categoryFilter, stockFilter, search]);
 
-  const toggleSize = (sz: string) => {
-    setSelectedSizes((prev) =>
-      prev.includes(sz) ? prev.filter((s) => s !== sz) : [...prev, sz]
-    );
-  };
-
-  const handleAddSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!name.trim()) return;
-    setSubmitting(true);
-    try {
-      await onCreateProduct({
-        name: name.trim(),
-        collection: collection.trim() || "Nocturne d'Or AW26",
-        category: category.trim() || "Couture Abayas",
-        price: Number(price) || 4950,
-        stock: Number(stock) || 0,
-        image,
-        fabric: fabric.trim() || "100% Pure Mulberry Silk",
-        sizes: selectedSizes.length ? selectedSizes : ["S", "M", "L"],
-        description:
-          description.trim() ||
-          "Hand-crafted in our Dubai Jumeirah 1 atelier from archival silk textiles.",
-      });
-      onCloseAddModal();
-      setName("");
-      setDescription("");
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
   const handleAdjustStock = async (product: DashboardProduct, delta: number) => {
     const nextStock = Math.max(0, product.stock + delta);
-    if (nextStock === product.stock) return;
     setUpdatingId(product.id);
     try {
       await onUpdateStock(product.id, nextStock);
@@ -146,69 +74,51 @@ export function ProductsTab({
     }
   };
 
-  const totalVaultUnits = products.reduce((acc, p) => acc + p.stock, 0);
-  const totalVaultValuation = products.reduce(
-    (acc, p) => acc + p.price * p.stock,
-    0
-  );
-
   return (
     <motion.div
-      initial={{ opacity: 0, y: 14 }}
+      initial={{ opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, y: -10 }}
-      transition={{ duration: 0.45 }}
-      className="space-y-8"
+      transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
+      className="flex flex-col gap-7"
     >
-      {/* Editorial Header + Glowing Coral "Add New Product" CTA */}
-      <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 pb-4 border-b border-[#FAF5EF]/10">
-        <div>
-          <div className="inline-flex items-center gap-2 text-[11px] uppercase tracking-[0.24em] text-[#E87272] font-semibold mb-2">
+      {/* Editor's Note Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div className="space-y-1.5">
+          <div className="inline-flex items-center gap-2 text-[11px] uppercase tracking-[0.24em] text-[#E87272] font-semibold">
             <Sparkles className="w-3.5 h-3.5" strokeWidth={1.5} />
-            <span>Haute Couture &amp; Ready-To-Wear Archive</span>
+            <span>Couture Lookbook</span>
           </div>
           <h2 className="font-serif text-3xl sm:text-4xl lg:text-[42px] text-[#FAF5EF] tracking-[-0.02em] leading-[1.12]">
-            Product Management
+            Atelier Archive
           </h2>
-          <p className="text-sm text-[#C4B5A6]/75 mt-1.5 max-w-xl">
-            Curate the <span className="text-[#FAF5EF]">Sabr By Simran</span>{" "}
-            editorial lookbook, monitor Jumeirah vault piece availability, and
-            introduce seasonal creations.
+          <p className="text-sm text-[#C4B5A6]/75 max-w-xl">
+            Curated couture pieces available for private client appointments.
+            <span className="text-[#FAF5EF] font-medium"> {products.length} </span>
+            active garments in the vault.
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-4">
-          {/* Vault Telemetry Summary */}
-          <div className="hidden sm:flex items-center gap-5 px-4 py-2.5 rounded-2xl bg-white/[0.03] border border-[#FAF5EF]/10 text-xs">
+        {/* Vault KPIs */}
+        <div className="flex flex-col sm:flex-row gap-3 w-full sm:w-auto">
+          <div className="flex items-center gap-4 px-4 py-3 rounded-2xl bg-gradient-to-r from-[#4A0E17]/40 to-[#1A0A0C]/60 border border-[#FAF5EF]/10">
             <div>
               <span className="text-[10px] uppercase tracking-widest text-[#C4B5A6]/55 block">
                 Vault Pieces
               </span>
               <strong className="font-serif text-base text-[#FAF5EF] tabular-nums">
-                {totalVaultUnits} units
+                {products.length} pieces
               </strong>
             </div>
-            <div className="h-6 w-[1px] bg-[#FAF5EF]/10" />
+            <div className="h-6 w-[1px] bg-[#FAF5EF]/10 sm:block hidden" />
             <div>
               <span className="text-[10px] uppercase tracking-widest text-[#C4B5A6]/55 block">
                 Archive Value
               </span>
               <strong className="font-serif text-base text-[#E87272] tabular-nums">
-                AED {totalVaultValuation.toLocaleString()}
+                AED {products.reduce((sum, p) => sum + p.price * p.stock, 0).toLocaleString()}
               </strong>
             </div>
           </div>
-
-          {/* PROMINENT "ADD NEW PRODUCT" BUTTON WITH GLOWING CORAL BORDER */}
-          <button
-            onClick={onOpenAddModal}
-            className="group relative px-6 py-3.5 rounded-2xl bg-gradient-to-r from-[#4A0E17] via-[#340910] to-[#1A0A0C] text-sm font-medium text-[#FAF5EF] tracking-wide border border-[#E87272]/75 shadow-[0_0_25px_rgba(232,114,114,0.38)] hover:shadow-[0_0_38px_rgba(232,114,114,0.65)] hover:border-[#E87272] transition-all duration-300 flex items-center gap-2.5 cursor-pointer"
-          >
-            <span className="p-1 rounded-lg bg-[#E87272]/20 text-[#E87272] group-hover:scale-110 transition-transform">
-              <Plus className="w-4 h-4" strokeWidth={2} />
-            </span>
-            <span>Add New Product</span>
-          </button>
         </div>
       </div>
 
@@ -249,7 +159,7 @@ export function ProductsTab({
             ))}
           </div>
 
-          <div className="relative min-w-[230px]">
+          <div className="relative min-w-[230px] flex-1">
             <Search
               className="w-3.5 h-3.5 text-[#C4B5A6]/60 absolute left-3.5 top-1/2 -translate-y-1/2"
               strokeWidth={1.5}
@@ -272,8 +182,7 @@ export function ProductsTab({
             No Couture Pieces Found
           </p>
           <p className="text-xs text-[#C4B5A6]/65">
-            Try clearing your category or stock filter, or curate a new garment into
-            the archive.
+            Try clearing your category or stock filter.
           </p>
         </div>
       ) : (
@@ -344,22 +253,22 @@ export function ProductsTab({
                     </button>
                   </div>
                 </div>
+              </div>
 
-                {/* Editorial Details Body */}
-                <div className="p-5 space-y-2.5">
-                  <div className="flex items-center justify-between text-[10px] uppercase tracking-[0.2em] text-[#E87272] font-semibold">
-                    <span className="truncate">{product.collection}</span>
-                    <span className="text-[#C4B5A6]/60">{product.category}</span>
-                  </div>
-
-                  <h3 className="font-serif text-xl text-[#FAF5EF] group-hover:text-white tracking-[-0.01em] leading-snug">
-                    {product.name}
-                  </h3>
-
-                  <p className="text-xs text-[#C4B5A6]/70 line-clamp-2 leading-relaxed">
-                    {product.fabric}
-                  </p>
+              {/* Editorial Details Body */}
+              <div className="p-5 space-y-2.5">
+                <div className="flex items-center justify-between text-[10px] uppercase tracking-[0.2em] text-[#E87272] font-semibold">
+                  <span className="truncate">{product.collection}</span>
+                  <span className="text-[#C4B5A6]/60">{product.category}</span>
                 </div>
+
+                <h3 className="font-serif text-xl text-[#FAF5EF] group-hover:text-white tracking-[-0.01em] leading-snug">
+                  {product.name}
+                </h3>
+
+                <p className="text-xs text-[#C4B5A6]/70 line-clamp-2 leading-relaxed">
+                  {product.fabric}
+                </p>
               </div>
 
               {/* Card Footer: Price & Available Sizes */}
@@ -388,248 +297,6 @@ export function ProductsTab({
           ))}
         </div>
       )}
-
-      {/* ADD NEW PRODUCT LUXURY GLASSMORPHIC MODAL */}
-      <AnimatePresence>
-        {showAddModal && (
-          <>
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              onClick={onCloseAddModal}
-              className="fixed inset-0 z-40 bg-black/80 backdrop-blur-sm"
-            />
-            <motion.div
-              initial={{ opacity: 0, scale: 0.96, y: 20 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.96, y: 20 }}
-              className="fixed inset-0 z-50 flex items-center justify-center p-4 pointer-events-none"
-            >
-              <div className="w-full max-w-2xl rounded-3xl bg-[#1A0A0C]/95 backdrop-blur-2xl border border-[#FAF5EF]/15 shadow-[0_30px_90px_rgba(0,0,0,0.9)] p-6 sm:p-8 pointer-events-auto max-h-[92vh] overflow-y-auto">
-                <div className="flex items-start justify-between gap-4 pb-5 border-b border-[#FAF5EF]/10">
-                  <div>
-                    <div className="inline-flex items-center gap-1.5 text-[10px] uppercase tracking-[0.22em] text-[#E87272] font-semibold">
-                      <Sparkles className="w-3.5 h-3.5" strokeWidth={1.5} />
-                      <span>Sabr By Simran • Atelier Archive</span>
-                    </div>
-                    <h3 className="font-serif text-2xl sm:text-3xl text-[#FAF5EF] mt-1">
-                      Curate New Couture Piece
-                    </h3>
-                  </div>
-
-                  <button
-                    onClick={onCloseAddModal}
-                    aria-label="Close modal"
-                    className="p-2 rounded-full bg-white/[0.05] text-[#C4B5A6] hover:text-[#FAF5EF]"
-                  >
-                    <X className="w-4 h-4" strokeWidth={1.5} />
-                  </button>
-                </div>
-
-                <form onSubmit={handleAddSubmit} className="space-y-5 mt-6">
-                  {/* Garment Name & Collection */}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div>
-                      <label className="block text-[11px] uppercase tracking-wider text-[#C4B5A6]/80 mb-1.5">
-                        Garment Title *
-                      </label>
-                      <input
-                        type="text"
-                        required
-                        value={name}
-                        onChange={(e) => setName(e.target.value)}
-                        placeholder="e.g. Soraya Velvet & Zardozi Bisht"
-                        className="w-full px-4 py-2.5 rounded-xl bg-black/45 border border-[#FAF5EF]/15 text-xs text-[#FAF5EF] focus:border-[#E87272] focus:outline-none"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-[11px] uppercase tracking-wider text-[#C4B5A6]/80 mb-1.5">
-                        Capsule Collection
-                      </label>
-                      <input
-                        type="text"
-                        value={collection}
-                        onChange={(e) => setCollection(e.target.value)}
-                        placeholder="Nocturne d'Or AW26"
-                        className="w-full px-4 py-2.5 rounded-xl bg-black/45 border border-[#FAF5EF]/15 text-xs text-[#FAF5EF] focus:border-[#E87272] focus:outline-none"
-                      />
-                    </div>
-                  </div>
-
-                  {/* Category, Price (AED), and Vault Stock */}
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                    <div>
-                      <label className="block text-[11px] uppercase tracking-wider text-[#C4B5A6]/80 mb-1.5">
-                        Category
-                      </label>
-                      <select
-                        value={category}
-                        onChange={(e) => setCategory(e.target.value)}
-                        className="w-full px-3.5 py-2.5 rounded-xl bg-black/45 border border-[#FAF5EF]/15 text-xs text-[#FAF5EF] focus:border-[#E87272] focus:outline-none"
-                      >
-                        {[
-                          "Couture Abayas",
-                          "Evening Kaftans",
-                          "Evening Gowns",
-                          "Couture Outerwear",
-                          "Three-Piece Ensembles",
-                          "Bridal & Soirée",
-                        ].map((c) => (
-                          <option
-                            key={c}
-                            value={c}
-                            className="bg-[#1A0A0C] text-[#FAF5EF]"
-                          >
-                            {c}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-
-                    <div>
-                      <label className="block text-[11px] uppercase tracking-wider text-[#C4B5A6]/80 mb-1.5">
-                        Price (AED) *
-                      </label>
-                      <input
-                        type="number"
-                        required
-                        min={500}
-                        step={50}
-                        value={price}
-                        onChange={(e) => setPrice(e.target.value)}
-                        className="w-full px-4 py-2.5 rounded-xl bg-black/45 border border-[#FAF5EF]/15 text-xs text-[#FAF5EF] tabular-nums focus:border-[#E87272] focus:outline-none"
-                      />
-                    </div>
-
-                    <div>
-                      <label className="block text-[11px] uppercase tracking-wider text-[#C4B5A6]/80 mb-1.5">
-                        Initial Vault Stock *
-                      </label>
-                      <input
-                        type="number"
-                        required
-                        min={0}
-                        value={stock}
-                        onChange={(e) => setStock(e.target.value)}
-                        className="w-full px-4 py-2.5 rounded-xl bg-black/45 border border-[#FAF5EF]/15 text-xs text-[#FAF5EF] tabular-nums focus:border-[#E87272] focus:outline-none"
-                      />
-                    </div>
-                  </div>
-
-                  {/* Fabric & Craftsmanship */}
-                  <div>
-                    <label className="block text-[11px] uppercase tracking-wider text-[#C4B5A6]/80 mb-1.5">
-                      Textile &amp; Embroidery Composition
-                    </label>
-                    <input
-                      type="text"
-                      value={fabric}
-                      onChange={(e) => setFabric(e.target.value)}
-                      className="w-full px-4 py-2.5 rounded-xl bg-black/45 border border-[#FAF5EF]/15 text-xs text-[#FAF5EF] focus:border-[#E87272] focus:outline-none"
-                    />
-                  </div>
-
-                  {/* Curated Lookbook Photography Selector */}
-                  <div>
-                    <label className="block text-[11px] uppercase tracking-wider text-[#C4B5A6]/80 mb-2">
-                      Select Editorial Lookbook Photography
-                    </label>
-                    <div className="grid grid-cols-4 sm:grid-cols-8 gap-2.5">
-                      {LOOKBOOK_GALLERY.map((item) => {
-                        const selected = image === item.url;
-                        return (
-                          <button
-                            key={item.url}
-                            type="button"
-                            onClick={() => setImage(item.url)}
-                            className={`relative aspect-[3/4] rounded-xl overflow-hidden border-2 transition-all ${
-                              selected
-                                ? "border-[#E87272] shadow-[0_0_15px_rgba(232,114,114,0.45)] scale-105"
-                                : "border-transparent opacity-65 hover:opacity-100"
-                            }`}
-                          >
-                            <img
-                              src={item.url}
-                              alt={item.label}
-                              className="w-full h-full object-cover"
-                            />
-                            {selected && (
-                              <span className="absolute inset-0 bg-[#E87272]/20 flex items-center justify-center">
-                                <Check
-                                  className="w-4 h-4 text-[#FAF5EF] drop-shadow"
-                                  strokeWidth={2.5}
-                                />
-                              </span>
-                            )}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-
-                  {/* Available Sizes */}
-                  <div>
-                    <label className="block text-[11px] uppercase tracking-wider text-[#C4B5A6]/80 mb-2">
-                      Available Atelier Sizes
-                    </label>
-                    <div className="flex flex-wrap gap-2">
-                      {["XS", "S", "M", "L", "One Size", "Custom"].map((sz) => {
-                        const active = selectedSizes.includes(sz);
-                        return (
-                          <button
-                            key={sz}
-                            type="button"
-                            onClick={() => toggleSize(sz)}
-                            className={`px-3.5 py-1.5 rounded-xl text-xs font-medium border transition-all ${
-                              active
-                                ? "bg-[#E87272]/20 text-[#FAF5EF] border-[#E87272]/60"
-                                : "bg-white/[0.03] text-[#C4B5A6]/60 border-[#FAF5EF]/10"
-                            }`}
-                          >
-                            {sz}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-
-                  {/* Description */}
-                  <div>
-                    <label className="block text-[11px] uppercase tracking-wider text-[#C4B5A6]/80 mb-1.5">
-                      Atelier Notes &amp; Provenance
-                    </label>
-                    <textarea
-                      rows={2}
-                      value={description}
-                      onChange={(e) => setDescription(e.target.value)}
-                      placeholder="Describe hand-embroidery hours, drape silhouette, and lining details..."
-                      className="w-full px-4 py-2.5 rounded-xl bg-black/45 border border-[#FAF5EF]/15 text-xs text-[#FAF5EF] focus:border-[#E87272] focus:outline-none"
-                    />
-                  </div>
-
-                  <div className="pt-3 border-t border-[#FAF5EF]/10 flex items-center justify-end gap-3">
-                    <button
-                      type="button"
-                      onClick={onCloseAddModal}
-                      className="px-4 py-2.5 rounded-xl bg-white/[0.05] text-xs text-[#C4B5A6] hover:text-[#FAF5EF]"
-                    >
-                      Cancel
-                    </button>
-                    <button
-                      type="submit"
-                      disabled={submitting}
-                      className="px-6 py-2.5 rounded-xl bg-gradient-to-r from-[#4A0E17] to-[#2B070D] border border-[#E87272]/70 text-xs font-medium text-[#FAF5EF] shadow-[0_0_24px_rgba(232,114,114,0.35)] hover:shadow-[0_0_32px_rgba(232,114,114,0.55)] transition-all"
-                    >
-                      {submitting ? "Archiving to Vault..." : "Publish to Lookbook"}
-                    </button>
-                  </div>
-                </form>
-              </div>
-            </motion.div>
-          </>
-        )}
-      </AnimatePresence>
     </motion.div>
   );
 }

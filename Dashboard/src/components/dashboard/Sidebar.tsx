@@ -22,7 +22,6 @@ interface SidebarProps {
   lowStockCount: number;
   mobileOpen: boolean;
   onCloseMobile: () => void;
-  onOpenNewProductModal: () => void;
   realtimeConnected: boolean;
 }
 
@@ -71,7 +70,6 @@ export function Sidebar({
   lowStockCount,
   mobileOpen,
   onCloseMobile,
-  onOpenNewProductModal,
   realtimeConnected,
 }: SidebarProps) {
   const renderSidebarContent = () => (
@@ -209,17 +207,6 @@ export function Sidebar({
           <p className="text-xs text-[#C4B5A6]/70 leading-relaxed mb-3.5">
             Chauffeur dispatch active across all 7 Emirates.
           </p>
-          <button
-            onClick={() => {
-              onSelectTab("products");
-              onOpenNewProductModal();
-              onCloseMobile();
-            }}
-            className="w-full py-2.5 px-3 rounded-xl bg-white/[0.06] hover:bg-[#E87272]/20 border border-[#E87272]/40 text-xs font-medium text-[#FAF5EF] flex items-center justify-center gap-1.5 transition-all duration-300 shadow-[0_0_18px_rgba(232,114,114,0.18)]"
-          >
-            <span>Curate New Piece</span>
-            <ArrowUpRight className="w-3.5 h-3.5 text-[#E87272]" strokeWidth={1.5} />
-          </button>
         </div>
 
         <div className="px-2 flex items-center justify-between text-[11px] text-[#C4B5A6]/45">

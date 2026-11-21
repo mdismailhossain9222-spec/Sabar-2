@@ -145,9 +145,6 @@ export default function SabrAdminDashboardPage() {
   // Slide-over Order Details Drawer State
   const [selectedOrder, setSelectedOrder] = useState<DashboardOrder | null>(null);
 
-  // Add New Product Modal State
-  const [showNewProductModal, setShowNewProductModal] = useState(false);
-
   // Luxury Toast Notification
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
@@ -246,34 +243,6 @@ export default function SabrAdminDashboardPage() {
       }
     } catch (err) {
       console.error("Failed to create order:", err);
-    }
-  };
-
-  // Create New Product
-  const handleCreateProduct = async (payload: {
-    name: string;
-    collection: string;
-    category: string;
-    price: number;
-    stock: number;
-    image: string;
-    fabric: string;
-    sizes: string[];
-    description: string;
-  }) => {
-    try {
-      const res = await fetch("/api/products", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-      });
-      if (res.ok) {
-        const { product } = await res.json();
-        setProducts((prev) => [product, ...prev]);
-        triggerToast(`"${product.name}" curated into Lookbook`);
-      }
-    } catch (err) {
-      console.error("Failed to create product:", err);
     }
   };
 
@@ -382,7 +351,6 @@ export default function SabrAdminDashboardPage() {
         lowStockCount={lowStockCount}
         mobileOpen={mobileMenuOpen}
         onCloseMobile={() => setMobileMenuOpen(false)}
-        onOpenNewProductModal={() => setShowNewProductModal(true)}
         realtimeConnected={realtimeConnected}
       />
 
@@ -411,10 +379,6 @@ export default function SabrAdminDashboardPage() {
                 emirateBase={EMIRATE_DISTRIBUTION_BASE}
                 onSelectOrder={(order) => setSelectedOrder(order)}
                 onNavigateTab={(tab) => setActiveTab(tab)}
-                onOpenNewProductModal={() => {
-                  setActiveTab("products");
-                  setShowNewProductModal(true);
-                }}
               />
             )}
 
@@ -432,10 +396,6 @@ export default function SabrAdminDashboardPage() {
               <ProductsTab
                 key="products"
                 products={products}
-                showAddModal={showNewProductModal}
-                onOpenAddModal={() => setShowNewProductModal(true)}
-                onCloseAddModal={() => setShowNewProductModal(false)}
-                onCreateProduct={handleCreateProduct}
                 onUpdateStock={handleUpdateStock}
                 onDeleteProduct={handleDeleteProduct}
               />

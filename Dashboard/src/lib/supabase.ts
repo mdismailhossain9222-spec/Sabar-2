@@ -1,7 +1,7 @@
 import { createClient } from "@supabase/supabase-js";
 
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || "";
-const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || "";
+const supabaseUrl = "https://ikakqivnebvhqcxpwoc.supabase.co";
+const supabaseAnonKey = "sb_publishable_f9mI6FgCyJD6z-5r7_2p6w_S84TtSaN";
 
 let _client: ReturnType<typeof createClient> | null = null;
 

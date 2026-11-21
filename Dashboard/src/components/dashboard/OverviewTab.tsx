@@ -40,7 +40,6 @@ interface OverviewTabProps {
   emirateBase: EmirateDistributionItem[];
   onSelectOrder: (order: DashboardOrder) => void;
   onNavigateTab: (tab: NavTab) => void;
-  onOpenNewProductModal: () => void;
 }
 
 interface CustomTooltipPayloadItem {
@@ -123,7 +122,6 @@ export function OverviewTab({
   emirateBase,
   onSelectOrder,
   onNavigateTab,
-  onOpenNewProductModal,
 }: OverviewTabProps) {
   const [timeframe, setTimeframe] = useState<"7D" | "30D" | "90D" | "12M">("30D");
   const [emirateChartMode, setEmirateChartMode] = useState<"bar" | "donut">("bar");
@@ -198,24 +196,7 @@ export function OverviewTab({
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3">
-          <button
-            onClick={() => onNavigateTab("orders")}
-            className="px-4 py-2.5 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-[#FAF5EF]/10 text-xs font-medium text-[#FAF5EF] tracking-wide transition-all flex items-center gap-2"
-          >
-            <span>Manage Dispatch</span>
-            <ArrowUpRight className="w-3.5 h-3.5 text-[#E87272]" strokeWidth={1.5} />
-          </button>
-
-          <button
-            onClick={onOpenNewProductModal}
-            className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#4A0E17] to-[#2B070D] hover:from-[#5e121e] hover:to-[#3d0a12] text-xs font-medium text-[#FAF5EF] tracking-wide border border-[#E87272]/60 shadow-[0_0_22px_rgba(232,114,114,0.28)] hover:shadow-[0_0_30px_rgba(232,114,114,0.45)] transition-all flex items-center gap-2"
-          >
-            <Plus className="w-3.5 h-3.5 text-[#E87272]" strokeWidth={1.75} />
-            <span>Add New Product</span>
-          </button>
-        </div>
-      </div>
+              </div>
 
       {/* BENTO GRID LAYOUT */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-6">
