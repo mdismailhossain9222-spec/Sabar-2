@@ -22,6 +22,7 @@
     { "source": "/1.mp4", "destination": "/1.mp4" },
     { "source": "/2.mp4", "destination": "/2.mp4" },
     { "source": "/3.mov", "destination": "/3.mov" },
+    { "source": "/logo-new.png", "destination": "/logo-new.png" },
     { "source": "/(.*)", "destination": "/index.html" }
   ]
 }
