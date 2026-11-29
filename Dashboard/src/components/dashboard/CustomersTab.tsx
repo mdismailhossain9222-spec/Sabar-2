@@ -24,7 +24,7 @@ interface CustomersTabProps {
     phone: string;
     emirate: string;
     address: string;
-    vipTier: "Couture Privé" | "Gold Circle" | "Atelier Member";
+    vipTier: "VIP" | "Gold Tier" | "Standard";
     preferredSize: string;
     notes: string;
   }) => Promise<void>;
@@ -45,8 +45,8 @@ export function CustomersTab({
   const [emirate, setEmirate] = useState<EmirateName>("Dubai");
   const [address, setAddress] = useState("");
   const [vipTier, setVipTier] = useState<
-    "Couture Privé" | "Gold Circle" | "Atelier Member"
-  >("Couture Privé");
+    "VIP" | "Gold Tier" | "Standard"
+  >("VIP");
   const [preferredSize, setPreferredSize] = useState("S (56\")");
   const [notes, setNotes] = useState("");
 
@@ -104,7 +104,7 @@ export function CustomersTab({
             <span>Private Client Relations &amp; Bespoke Measurements</span>
           </div>
           <h2 className="font-serif text-3xl sm:text-4xl lg:text-[42px] text-[#FAF5EF] tracking-[-0.02em] leading-[1.12]">
-            Privé Clientèle Book
+            Customer Directory
           </h2>
           <p className="text-sm text-[#C4B5A6]/75 mt-1.5 max-w-xl">
             Manage royal household accounts, trunk show invitees, and personal couture
@@ -117,14 +117,14 @@ export function CustomersTab({
           className="self-start lg:self-auto px-5 py-3 rounded-2xl bg-gradient-to-r from-[#4A0E17] to-[#2B070D] border border-[#E87272]/60 text-xs font-medium text-[#FAF5EF] shadow-[0_0_22px_rgba(232,114,114,0.3)] hover:shadow-[0_0_32px_rgba(232,114,114,0.5)] transition-all flex items-center gap-2"
         >
           <Plus className="w-4 h-4 text-[#E87272]" strokeWidth={1.75} />
-          <span>Register Private Client</span>
+          <span>Add New Customer</span>
         </button>
       </div>
 
       {/* Filters */}
       <div className="p-5 rounded-2xl luxury-glass flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4">
         <div className="flex items-center gap-2 overflow-x-auto">
-          {["All", "Couture Privé", "Gold Circle", "Atelier Member"].map((t) => (
+          {["All", "VIP", "Gold Tier", "Standard"].map((t) => (
             <button
               key={t}
               onClick={() => setTierFilter(t)}
@@ -169,9 +169,9 @@ export function CustomersTab({
                 <div>
                   <span
                     className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] uppercase tracking-[0.16em] font-semibold border ${
-                      client.vipTier === "Couture Privé"
+                      client.vipTier === "VIP"
                         ? "bg-[#E87272]/15 text-[#E87272] border-[#E87272]/40"
-                        : client.vipTier === "Gold Circle"
+                        : client.vipTier === "Gold Tier"
                         ? "bg-[#D4AF37]/15 text-[#FAF5EF] border-[#D4AF37]/40"
                         : "bg-white/[0.06] text-[#C4B5A6] border-[#FAF5EF]/15"
                     }`}
@@ -194,7 +194,7 @@ export function CustomersTab({
               </div>
 
               <p className="text-xs text-[#C4B5A6]/75 leading-relaxed bg-black/25 p-3 rounded-xl border border-[#FAF5EF]/5">
-                {client.notes || "Private atelier fitting notes on file."}
+                {client.notes || "No notes available."}
               </p>
             </div>
 
@@ -230,7 +230,7 @@ export function CustomersTab({
         ))}
       </div>
 
-      {/* Register Private Client Modal */}
+      {/* Add New Customer Modal */}
       <AnimatePresence>
         {showModal && (
           <>
@@ -254,7 +254,7 @@ export function CustomersTab({
                       Sabr By Simran • VIP Registry
                     </span>
                     <h3 className="font-serif text-2xl text-[#FAF5EF] mt-1">
-                      Register Private Client
+                      Add New Customer
                     </h3>
                   </div>
                   <button
@@ -289,21 +289,21 @@ export function CustomersTab({
                         onChange={(e) =>
                           setVipTier(
                             e.target.value as
-                              | "Couture Privé"
-                              | "Gold Circle"
-                              | "Atelier Member"
+                              | "VIP"
+                              | "Gold Tier"
+                              | "Standard"
                           )
                         }
                         className="w-full px-3.5 py-2.5 rounded-xl bg-black/45 border border-[#FAF5EF]/15 text-xs text-[#FAF5EF] focus:border-[#E87272] focus:outline-none"
                       >
-                        <option value="Couture Privé" className="bg-[#1A0A0C]">
-                          Couture Privé
+                        <option value="VIP" className="bg-[#1A0A0C]">
+                          VIP
                         </option>
-                        <option value="Gold Circle" className="bg-[#1A0A0C]">
-                          Gold Circle
+                        <option value="Gold Tier" className="bg-[#1A0A0C]">
+                          Gold Tier
                         </option>
-                        <option value="Atelier Member" className="bg-[#1A0A0C]">
-                          Atelier Member
+                        <option value="Standard" className="bg-[#1A0A0C]">
+                          Standard
                         </option>
                       </select>
                     </div>
@@ -400,7 +400,7 @@ export function CustomersTab({
                       disabled={submitting}
                       className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#4A0E17] to-[#2B070D] border border-[#E87272]/60 text-xs font-medium text-[#FAF5EF] shadow-[0_0_20px_rgba(232,114,114,0.3)]"
                     >
-                      {submitting ? "Saving..." : "Enroll in Privé Book"}
+                      {submitting ? "Saving..." : "Enroll in Private Book"}
                     </button>
                   </div>
                 </form>

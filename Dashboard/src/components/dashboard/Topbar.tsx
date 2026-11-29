@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import React, { useState, useRef, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
@@ -39,7 +39,7 @@ interface AtelierAlert {
 const INITIAL_ALERTS: AtelierAlert[] = [
   {
     id: "1",
-    title: "Centurion Bespoke Order • SBS-9482",
+    title: "Centurion Bespoke Order â€¢ SBS-9482",
     detail: "Sheikha Al-Maktoum requested 58\" custom hem on Noor Al-Layl Velvet Abaya.",
     time: "12m ago",
     unread: true,
@@ -79,7 +79,7 @@ export function Topbar({
     ? (document.cookie.match(/(?:^|;s*)user_email=([^;]*)/) || [])[1] || ""
     : "";
   const displayName = userEmail.includes("mdismailhossain") ? "Ismail" : creativeDirector;
-  const displayRole = userEmail.includes("mdismailhossain") ? "Owner" : "Creative Director";
+  const displayRole = userEmail.includes("mdismailhossain") ? "Owner" : "ATELIER DIRECTOR";
   const [showNotifications, setShowNotifications] = useState(false);
   const [showProfileMenu, setShowProfileMenu] = useState(false);
   const [searchFocused, setSearchFocused] = useState(false);
@@ -188,7 +188,7 @@ export function Topbar({
               </button>
             ) : (
               <kbd className="hidden sm:inline-flex items-center gap-0.5 px-2 py-0.5 text-[10px] font-mono text-[#C4B5A6]/50 bg-white/[0.04] rounded-md border border-[#FAF5EF]/10">
-                ⌘K
+                âŒ˜K
               </kbd>
             )}
           </div>
@@ -229,10 +229,10 @@ export function Topbar({
                                 />
                                 <div>
                                   <div className="text-xs font-medium text-[#FAF5EF]">
-                                    {order.orderNumber} • {order.customerName}
+                                    {order.orderNumber} â€¢ {order.customerName}
                                   </div>
                                   <div className="text-[11px] text-[#C4B5A6]/60">
-                                    {order.emirate} • {order.status}
+                                    {order.emirate} â€¢ {order.status}
                                   </div>
                                 </div>
                               </div>
@@ -270,7 +270,7 @@ export function Topbar({
                                     {product.name}
                                   </div>
                                   <div className="text-[11px] text-[#C4B5A6]/60">
-                                    {product.sku} • {product.stockStatus}
+                                    {product.sku} â€¢ {product.stockStatus}
                                   </div>
                                 </div>
                               </div>
@@ -293,11 +293,13 @@ export function Topbar({
       {/* Right: Season Pill, Notification Bell & User Profile Avatar */}
       <div className="flex items-center gap-3 sm:gap-5">
         {/* Live Atelier Status Pill */}
-        <div className="hidden xl:flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/[0.03] border border-[#FAF5EF]/10 text-xs text-[#C4B5A6]/80">
-          <Sparkles className="w-3.5 h-3.5 text-[#E87272]" strokeWidth={1.5} />
-          <span className="tracking-wide">Ramadan &amp; Eid Privé Trunk Show</span>
-          <span className="text-[#E87272] font-medium tabular-nums">Live</span>
-        </div>
+        <div className="hidden xl:flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/[0.03] border border-[#FAF5EF]/10 text-xs text-[#C4B5A6]/80 cursor-pointer hover:border-[#E87272]/50 transition-colors"
+            onClick={() => onSelectTab("orders")}
+          >
+            <ShoppingBag className="w-3.5 h-3.5 text-[#E87272]" strokeWidth={1.5} />
+            <span className="tracking-wide">PENDING ORDERS</span>
+            <span className="text-[#E87272] font-medium tabular-nums">{orders.filter(o => o.status === "Pending").length}</span>
+          </div>
 
         {/* Notification Bell */}
         <div className="relative" ref={notifRef}>
@@ -390,12 +392,8 @@ export function Topbar({
             onClick={() => setShowProfileMenu((prev) => !prev)}
             className="flex items-center gap-3 p-1 pr-2.5 rounded-full bg-white/[0.03] hover:bg-white/[0.07] border border-[#FAF5EF]/10 transition-all duration-300"
           >
-            <div className="relative w-9 h-9 rounded-full overflow-hidden border border-[#E87272]/50 shadow-[0_0_15px_rgba(232,114,114,0.25)]">
-              <img
-                src="/images/avatar-simran.jpg"
-                alt={displayName}
-                className="w-full h-full object-cover"
-              />
+            <div className="relative w-9 h-9 rounded-full overflow-hidden border border-[#E87272]/50 shadow-[0_0_15px_rgba(232,114,114,0.25)] flex items-center justify-center bg-black/30">
+              <span className="text-xs font-semibold text-[#E87272]">SK</span>
             </div>
             <div className="hidden sm:block text-left">
               <div className="text-xs font-semibold text-[#FAF5EF] leading-tight">
@@ -416,11 +414,9 @@ export function Topbar({
                 className="absolute right-0 mt-3 w-64 rounded-2xl bg-[#1A0A0C]/95 backdrop-blur-2xl border border-[#FAF5EF]/15 shadow-[0_25px_60px_rgba(0,0,0,0.85)] p-4 z-50"
               >
                 <div className="flex items-center gap-3 pb-3 mb-3 border-b border-[#FAF5EF]/10">
-                  <img
-                    src="/images/avatar-simran.jpg"
-                    alt={displayName}
-                    className="w-11 h-11 rounded-full object-cover border border-[#E87272]/50"
-                  />
+                  <div className="w-11 h-11 rounded-full flex items-center justify-center bg-black/30 border border-[#E87272]/50 text-sm font-semibold text-[#E87272]">
+                    SK
+                  </div>
                   <div>
                     <div className="font-serif text-sm text-[#FAF5EF]">
                       {displayName}
@@ -443,7 +439,7 @@ export function Topbar({
                     }}
                     className="w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs text-[#C4B5A6] hover:text-[#FAF5EF] hover:bg-white/[0.05] transition-colors"
                   >
-                    <span>Maison Configuration</span>
+                    <span>Account Settings</span>
                     <ChevronRight className="w-3.5 h-3.5" strokeWidth={1.5} />
                   </button>
                   <button
@@ -453,7 +449,7 @@ export function Topbar({
                     }}
                     className="w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs text-[#C4B5A6] hover:text-[#FAF5EF] hover:bg-white/[0.05] transition-colors"
                   >
-                    <span>Couture Privé Clientèle</span>
+                    <span>My Profile</span>
                     <ChevronRight className="w-3.5 h-3.5" strokeWidth={1.5} />
                   </button>
                   <div className="border-t border-[#FAF5EF]/10 my-2 pt-2" />
@@ -480,3 +476,5 @@ export function Topbar({
     </header>
   );
 }
+
+

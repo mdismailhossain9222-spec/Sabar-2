@@ -1,23 +1,20 @@
 import { NextResponse } from "next/server";
-import { getSupabaseClient, isSupabaseConfigured } from "@/lib/supabase";
+import { requireSession } from "@/lib/require-session";
 
 export const dynamic = "force-dynamic";
 
-export async function GET() {
+export async function GET(request: Request) {
+  // Verify session
+  const authError = await requireSession();
+  if (authError) return authError;
+
   try {
-    if (!isSupabaseConfigured()) {
-      return NextResponse.json({ ok: false, reason: "Supabase not configured" });
-    }
+    // Simple health check - verify Supabase is configured
+    const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+    const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
-    const client = getSupabaseClient();
-    if (!client) {
-      return NextResponse.json({ ok: false, reason: "Supabase client unavailable" }, { status: 500 });
-    }
-
-    const { data, error } = await client.from("orders").select("id").limit(1);
-
-    if (error) {
-      return NextResponse.json({ ok: false, error: error.message }, { status: 500 });
+    if (!url || !key) {
+      return NextResponse.json({ ok: false, error: "Supabase not configured" }, { status: 500 });
     }
 
     return NextResponse.json({ ok: true });

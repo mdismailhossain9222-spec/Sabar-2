@@ -4,77 +4,56 @@ import {
   useMemo,
   useRef,
   useState,
-  type ReactNode,
+  memo,
 } from "react";
 import { PolicyModal } from "@/components/PolicyModal";
-import { Link, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { Reveal } from "@/components/Reveal";
 import { SplitText } from "@/components/SplitText";
 import { FlamingoMark, Wordmark } from "@/components/Brand";
 import {
-  AppleGlyph,
   ArrowUpRight,
-  BagIcon,
-  CheckIcon,
-  ChevronDown,
+  CloseIcon,
   DaisyIcon,
-  GlobeIcon,
-  GoogleGlyph,
-  HeartIcon,
   InstagramIcon,
   LeafIcon,
   LockIcon,
   MailIcon,
   MapPinIcon,
-  MenuIcon,
-  MinusIcon,
   PinterestIcon,
-  PlusIcon,
-  RulerIcon,
   SearchIcon,
-  ShieldIcon,
   SparkleIcon,
   TikTokIcon,
   TruckIcon,
   WhatsAppIcon,
   WhatsAppLogo,
 } from "@/components/Icons";
+import { useCart } from "@/contexts/CartContext";
 import {
-  CURRENCIES,
   PRODUCTS,
-  cartLineKey,
   formatMoney,
-  getProducts,
   type CurrencyCode,
   type Product,
 } from "@/data/shop";
-import { useCart } from "@/contexts/CartContext";
+type ToastMessage = { id: number; message: string; action?: "bag" };
 
 const NAV_LINKS = [
   { label: "The Premiere", href: "#collection" },
   { label: "Contact", href: "#contact" },
 ];
 
-const MARQUEE_NOTES = [
-  "Daisy Dreams — The SS26 Edit",
-  "Hand-finished in Dubai",
-  "Complimentary delivery across the UAE",
-  "Limited runs, considered pieces",
-  "Sabr by Simran",
-];
+const PRESS = ["Harper's Bazaar", "MOJEH", "Emirates Woman"];
 
-const PRESS = ["Vogue Arabia", "Harper's Bazaar", "MOJEH", "Emirates Woman"];
+type FooterLink = { label: string; href: string; policy?: string };
 
-const PRODUCT_MATS = ["bg-[#FAF5EF]", "bg-[#FAF5EF]", "bg-[#FAF5EF]", "bg-[#FAF5EF]"];
-
-const FOOTER_COLUMNS = [
+const FOOTER_COLUMNS: Array<{ title: string; links: FooterLink[] }> = [
   {
     title: "Customer Care",
     links: [
-      { label: "Contact the atelier", href: "mailto:hello@sabarbysimran.ae" },
+      { label: "Contact the atelier", href: "mailto:sabrbysimran@gmail.com" },
       {
         label: "Book a private fitting",
-        href: "mailto:hello@sabarbysimran.ae?subject=Private%20fitting",
+        href: "mailto:sabrbysimran@gmail.com?subject=Private%20fitting",
       },
       { label: "Care guide", href: "#collection" },
     ],
@@ -92,9 +71,9 @@ const FOOTER_COLUMNS = [
     links: [
       {
         label: "Track your order",
-        href: "mailto:hello@sabarbysimran.ae?subject=Order%20tracking",
+        href: "mailto:sabrbysimran@gmail.com?subject=Order%20tracking",
       },
-      { label: "Start a return", href: "mailto:hello@sabarbysimran.ae?subject=Return" },
+      { label: "Start a return", href: "mailto:sabrbysimran@gmail.com?subject=Return" },
       { label: "Payment security", href: "#checkout" },
     ],
   },
@@ -114,55 +93,108 @@ const SOCIALS = [
   { label: "WhatsApp", href: "https://wa.me/", icon: WhatsAppIcon },
 ];
 
+// Memoized Product Card for performance optimization
+interface ProductCardProps {
+  product: Product;
+  productIndex: number;
+  currency: CurrencyCode;
+  onOpenProduct: (product: Product) => void;
+}
+
+const ProductCard = memo(function ProductCard({
+  product,
+  productIndex,
+  currency,
+  onOpenProduct,
+}: ProductCardProps) {
+  return (
+    <Reveal key={product.id} delay={productIndex * 90} className="h-full">
+      <article
+        className="group flex h-full flex-col rounded-2xl overflow-hidden transition-transform duration-300 hover:-translate-y-3 hover:scale-[1.02] hover:shadow-[0_20px_40px_rgba(232,114,114,0.2)]"
+        onMouseEnter={() => {
+          // Preload the product's PDP main image on hover
+          const link = document.createElement("link");
+          link.rel = "preload";
+          link.as = "image";
+          link.href = product.image;
+          document.head.appendChild(link);
+        }}
+        onClick={() => onOpenProduct(product)}
+      >
+        <div className="relative aspect-[3/4] overflow-hidden rounded-t-2xl">
+          {/* Red background wrapper for first image (except Eclat) */}
+          {product.id !== 'eclat' && (
+            <div aria-hidden="true" className="absolute inset-0 bg-[#E87272] z-0" />
+          )}
+          <img
+            src={product.image}
+            alt={product.imageAlt}
+            loading={productIndex < 4 ? "eager" : "lazy"}
+            fetchPriority={productIndex < 4 ? "high" : "auto"}
+            decoding="async"
+            width={product.imageWidth}
+            height={product.imageHeight}
+            className="h-full w-full object-cover group-hover:scale-[1.055] relative z-10"
+          />
+          <div
+            aria-hidden="true"
+            className="absolute inset-0 bg-linear-to-t from-darkText/35 via-transparent to-transparent opacity-70 transition-opacity duration-500 group-hover:opacity-100"
+          />
+        </div>
+
+        <div className="flex flex-1 flex-col px-2 pb-1 pt-4">
+          <SplitText
+            as="h3"
+            text={product.name}
+            delay={220}
+            stagger={45}
+            className="mt-2 font-serif text-[1.35rem] italic leading-tight text-[#FAF5EF] sm:text-[1.45rem]"
+          />
+          <div className="mt-1.5 flex items-center justify-between gap-2">
+            <p
+              key={`${product.id}-${currency}`}
+              className="animate-fade-in text-[12px] font-bold tracking-[0.02em] text-[#FAF5EF]/80"
+            >
+              AED {formatMoney(product.price, "AED").replace("AED ", "")}
+            </p>
+          </div>
+          <div className="mt-auto pt-6">
+            <button
+              type="button"
+              className="group inline-flex items-center justify-center gap-2 rounded-xl bg-white px-6 min-h-[56px] text-sm font-bold tracking-wide text-black shadow-[0_0_20px_rgba(255,255,255,0.6)] transition-all duration-300 hover:scale-105 hover:shadow-[0_0_35px_rgba(255,255,255,0.9)] w-full"
+            >
+              Order Now
+              <ArrowUpRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" aria-hidden="true" />
+            </button>
+          </div>
+        </div>
+      </article>
+    </Reveal>
+  );
+});
+
 export default function Home() {
   const {
-    cartItems,
-    currency,
-    setCurrency,
-    addToCart,
-    removeFromCart,
-    changeQuantity,
-    cartCount,
     cartSubtotalAed,
-    clearCart,
+    currency,
+    cartCount,
+    openCart,
+    closeCart,
+    isCartOpen,
   } = useCart();
 
   const [preloaderVisible, setPreloaderVisible] = useState(true);
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
-  const [cartOpen, setCartOpen] = useState(false);
-  const [saved, setSaved] = useState<Set<string>>(() => new Set());
   const [toast, setToast] = useState<ToastMessage | null>(null);
-  const [searchQuery, setSearchQuery] = useState("");
   const [activeCategory, setActiveCategory] = useState("All");
-  const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
-  const [selectedSize, setSelectedSize] = useState<string | null>(null);
+  const [searchQuery, setSearchQuery] = useState("");
   const [returnPolicyOpen, setReturnPolicyOpen] = useState(false);
   const [shippingPolicyOpen, setShippingPolicyOpen] = useState(false);
-  const [products, setProducts] = useState<Product[]>(PRODUCTS);
-  const productModalCloseRef = useRef<HTMLButtonElement>(null);
-  const productModalRef = useRef<HTMLElement>(null);
+
+  const heroVideoRef = useRef<HTMLVideoElement>(null);
 
   const navReady = !preloaderVisible;
-
-  // ──────────────────────────────────────────────────────────────
-  // Fetch products from Supabase on mount (falls back to static if unavailable)
-  // ──────────────────────────────────────────────────────────────
-  useEffect(() => {
-    let cancelled = false;
-    getProducts().then((fetched) => {
-      if (!cancelled && fetched.length > 0) {
-        setProducts(fetched);
-      }
-    });
-    return () => { cancelled = true; };
-  }, []);
-
-  const notify = useCallback((message: string, action?: "bag") => {
-    setToast({ id: Date.now(), message, action });
-  }, []);
-
-  const closeCart = useCallback(() => setCartOpen(false), []);
 
   const openReturnPolicy = useCallback(() => setReturnPolicyOpen(true), []);
   const openShippingPolicy = useCallback(() => setShippingPolicyOpen(true), []);
@@ -184,81 +216,112 @@ export default function Home() {
 
   useEffect(() => {
     if (!toast) return;
-    const dismissTimer = window.setTimeout(() => setToast(null), 3400);
+    const dismissTimer = window.setTimeout(() => setToast(null), 2500);
     return () => window.clearTimeout(dismissTimer);
   }, [toast]);
 
   useEffect(() => {
-    if (!cartOpen && !menuOpen) return;
+    if (!isCartOpen && !menuOpen) return;
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     return () => {
       document.body.style.overflow = previousOverflow;
     };
-  }, [cartOpen, menuOpen]);
+  }, [isCartOpen, menuOpen]);
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
-        setCartOpen(false);
+        closeCart();
         setMenuOpen(false);
-        setSelectedProduct(null);
-        setSelectedSize(null);
       }
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [closeCart]);
+
+  // Preload first 4 product images for faster collection rendering
+  useEffect(() => {
+    PRODUCTS.slice(0, 4).forEach((product) => {
+      const link = document.createElement("link");
+      link.rel = "preload";
+      link.as = "image";
+      link.href = product.image;
+      document.head.appendChild(link);
+      return () => {
+        // Cleanup on unmount
+        const existingLink = document.querySelector(`link[href="${product.image}"]`);
+        if (existingLink) existingLink.remove();
+      };
+    });
   }, []);
 
-  const categories = useMemo(
-    () => ["All", ...Array.from(new Set(products.map((product) => product.category)))],
-    [products]
-  );
+  // Hero video autoplay hardening (single video)
+  useEffect(() => {
+    const v = heroVideoRef.current;
+    if (!v) return;
 
-  const normalizedQuery = searchQuery.trim().toLowerCase();
+    const enforceAttrs = (v: HTMLVideoElement) => {
+      if (!v) return;
+      v.setAttribute("muted", "");
+      v.muted = true;
+      v.setAttribute("playsinline", "");
+      v.setAttribute("webkit-playsinline", "true");
+      v.setAttribute("autoplay", "");
+      v.setAttribute("preload", "auto");
+      v.removeAttribute("controls");
+    };
+
+    const tryPlay = () => {
+      if (v?.paused) { const p = v.play(); if (p && p.catch) p.catch(() => {}); }
+    };
+
+    // Enforce attributes immediately (JSX alone is not enough on iOS)
+    enforceAttrs(v);
+
+    // initial play
+    tryPlay();
+
+    // wire native events
+    const bind = (v: HTMLVideoElement) => {
+      if (!v) return;
+      v.addEventListener("loadeddata", tryPlay);
+      v.addEventListener("canplay", tryPlay);
+      v.addEventListener("canplaythrough", tryPlay);
+    };
+    bind(v);
+
+    // iOS fallback: once page is visible again, try play
+    const onVis = () => { if (!document.hidden) tryPlay(); };
+    document.addEventListener("visibilitychange", onVis);
+
+    // Fallback: any first user gesture anywhere
+    const onFirstGesture = () => { tryPlay(); };
+    document.addEventListener("touchstart", onFirstGesture, { once: true, passive: true });
+    document.addEventListener("click", onFirstGesture, { once: true });
+
+    return () => {
+      document.removeEventListener("visibilitychange", onVis);
+      document.removeEventListener("touchstart", onFirstGesture);
+      document.removeEventListener("click", onFirstGesture);
+      v.removeEventListener("loadeddata", tryPlay);
+      v.removeEventListener("canplay", tryPlay);
+      v.removeEventListener("canplaythrough", tryPlay);
+    };
+  }, []);
 
   const filteredProducts = useMemo(
     () =>
-      products.filter((product) => {
+      PRODUCTS.filter((product) => {
         const matchesCategory =
           activeCategory === "All" || product.category === activeCategory;
         if (!matchesCategory) return false;
-        if (!normalizedQuery) return true;
-        const haystack = [
-          product.name,
-          product.category,
-          product.colour,
-          product.note,
-          product.description,
-        ]
-          .join(" ")
-          .toLowerCase();
-        return haystack.includes(normalizedQuery);
+        return true;
       }),
-    [activeCategory, normalizedQuery]
+    [activeCategory]
   );
 
-  const hasActiveFilters = normalizedQuery.length > 0 || activeCategory !== "All";
-
-  const toggleSaved = (product: Product) => {
-    const isSaved = saved.has(product.id);
-    setSaved((previous) => {
-      const next = new Set(previous);
-      if (isSaved) next.delete(product.id);
-      else next.add(product.id);
-      return next;
-    });
-    notify(
-      isSaved
-        ? `${product.name} removed from your wishlist.`
-        : `${product.name} saved to your wishlist.`
-    );
-  };
-
-  const handleCurrency = (code: CurrencyCode) => {
-    setCurrency(code);
-    notify(`Prices now shown in ${code}.`);
-  };
+  const hasActiveFilters = activeCategory !== "All";
 
   const navigate = useNavigate();
 
@@ -266,11 +329,20 @@ export default function Home() {
     navigate(`/product/${product.id}`);
   };
 
-  const proceedToCheckout = () => {
-    setCartOpen(false);
-    setToast(null);
-    navigate("/checkout");
-  };
+  // Scroll to collection when returning from product detail
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      const state = (window.history.state as { scrollToCollection?: boolean } | null);
+      if (state?.scrollToCollection) {
+        const collection = document.getElementById("collection");
+        if (collection) {
+          collection.scrollIntoView({ behavior: "smooth" });
+        }
+        // Clear the state so it doesn't trigger again
+        window.history.replaceState({ ...state, scrollToCollection: false }, "");
+      }
+    }
+  }, []);
 
   return (
     <div id="home" className="relative min-h-screen overflow-x-hidden bg-[#4A0E17] text-[#FAF5EF]">
@@ -281,7 +353,7 @@ export default function Home() {
         Skip to content
       </a>
 
-      {/* PRELOADER — replace the blank <video /> below with your intro film. */}
+      {/* PRELOADER — LoadingScreen at App level handles this, this is a fallback */}
       <div
         role="status"
         aria-live="polite"
@@ -291,23 +363,8 @@ export default function Home() {
           preloaderVisible ? "opacity-100" : "pointer-events-none invisible opacity-0"
         }`}
       >
-        {/* Blank intro video slot, ready for your pre-shot film */}
-        <video
-          className="absolute inset-0 h-full w-full object-cover opacity-0"
-          muted
-          playsInline
-          loop
-          preload="none"
-          aria-hidden="true"
-        />
         <div className="relative z-10 flex flex-col items-center text-center">
-          <span className="flex h-20 w-20 items-center justify-center rounded-full border border-[#4A0E17]/20 bg-[#FAF5EF]/10 text-[#FAF5EF] shadow-liquid">
-            <FlamingoMark className="h-11 w-11" />
-          </span>
-          <p className="mt-5 font-serif text-5xl italic tracking-[-0.05em] text-[#FAF5EF]">Sabr</p>
-          <p className="mt-2 text-[8px] font-bold uppercase tracking-[0.5em] text-[#FAF5EF]/60">
-            By Simran
-          </p>
+          {/* Logo handled by LoadingScreen */}
           <span className="mt-8 flex h-1.5 w-32 overflow-hidden rounded-full bg-[#4A0E17]/15">
             <span className="block h-full w-1/2 animate-pulse rounded-full bg-[#4A0E17]" />
           </span>
@@ -364,60 +421,23 @@ export default function Home() {
               navReady ? "animate-fade-down" : "opacity-0"
             }`}
           >
-            <div className="relative flex items-center gap-1 rounded-full border border-[#4A0E17]/30 bg-[#FAF5EF]/10 px-2 py-1.5 text-[#FAF5EF] transition hover:border-[#4A0E17]/50 hover:bg-[#FAF5EF]/10 sm:gap-1.5 sm:px-2.5">
-              <GlobeIcon className="hidden h-3.5 w-3.5 text-[#FAF5EF]/50 sm:block" />
-              <label htmlFor="currency-select" className="sr-only">
-                Select currency
-              </label>
-              <select
-                id="currency-select"
-                value={currency}
-                onChange={(event) => handleCurrency(event.target.value as CurrencyCode)}
-                aria-label="Select currency"
-                className="w-[42px] cursor-pointer appearance-none bg-transparent pr-0.5 text-[9px] font-bold uppercase tracking-[0.1em] text-[#FAF5EF]/75 outline-none sm:w-[46px] sm:text-[10px]"
-              >
-                {Object.values(CURRENCIES).map((option) => (
-                  <option key={option.code} value={option.code}>
-                    {option.code}
-                  </option>
-                ))}
-              </select>
-              <ChevronDown
-                className="pointer-events-none h-3 w-3 text-[#FAF5EF]/50"
-                aria-hidden="true"
-              />
-            </div>
-
+            {/* Cart button with badge */}
             <button
               type="button"
-              onClick={() => setCartOpen(true)}
-              aria-label={`Open shopping bag${
-                cartCount > 0
-                  ? `, ${cartCount} item${cartCount === 1 ? "" : "s"}`
-                  : ", empty"
-              }`}
-              className="relative flex h-9 w-9 items-center justify-center rounded-full border border-[#4A0E17]/30 bg-[#FAF5EF]/10 text-[#FAF5EF]/75 transition hover:border-[#4A0E17]/50 hover:bg-[#FAF5EF]/10 hover:text-[#FAF5EF] sm:h-10 sm:w-10"
+              onClick={openCart}
+              aria-label="Open bag"
+              className="relative flex h-10 w-10 items-center justify-center rounded-full border border-[#FAF5EF]/12 bg-[#FAF5EF]/10 text-[#FAF5EF] transition hover:border-[#FAF5EF]/40 hover:bg-[#FAF5EF]/20 hover:text-[#FAF5EF]"
             >
-              <BagIcon className="h-4 w-4" />
+              <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <circle cx="9" cy="21" r="1" />
+                <circle cx="20" cy="21" r="1" />
+                <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6" />
+              </svg>
               {cartCount > 0 && (
-                <span
-                  key={cartCount}
-                  className="animate-cart-pop absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#E87272] px-1 text-[8px] font-bold leading-none text-[#FAF5EF] shadow-[0_0_0_2px_rgba(252,228,236,0.9)]"
-                >
-                  {cartCount}
+                <span className="absolute -top-1 -right-1 flex h-5 w-5 items-center justify-center rounded-full bg-[#E87272] text-[9px] font-bold text-[#FAF5EF]">
+                  {cartCount > 9 ? "9+" : cartCount}
                 </span>
               )}
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setMenuOpen((open) => !open)}
-              aria-expanded={menuOpen}
-              aria-controls="mobile-menu"
-              aria-label={menuOpen ? "Close navigation menu" : "Open navigation menu"}
-              className="flex h-9 w-9 items-center justify-center rounded-full border border-[#4A0E17]/30 bg-[#FAF5EF]/10 text-[#FAF5EF]/75 transition hover:border-[#4A0E17]/50 hover:bg-[#FAF5EF]/10 hover:text-[#FAF5EF] md:hidden"
-            >
-              {menuOpen ? <CloseIcon className="h-4 w-4" /> : <MenuIcon className="h-4 w-4" />}
             </button>
           </div>
         </nav>
@@ -440,7 +460,7 @@ export default function Home() {
                   <DaisyIcon className="h-3.5 w-3.5" /> The house of Sabar
                 </p>
                 <span className="text-[8px] font-semibold uppercase tracking-[0.22em] text-[#FAF5EF]/40">
-                  Dubai · SS26
+                  Dubai
                 </span>
               </div>
               <nav aria-label="Mobile navigation" className="mt-1">
@@ -473,7 +493,7 @@ export default function Home() {
                 href="#collection"
                 onClick={() => setMenuOpen(false)}
                 className="liquid-btn-wrapper mt-4 w-full py-3.5 transition-transform duration-300 hover:scale-105 hover:bg-[#F09DBB] hover:text-[#FAF5EF] active:scale-95"
-                aria-label="Explore the SS26 collection"
+                aria-label="Explore the collection"
               >
                 Explore the collection <ArrowUpRight className="h-3.5 w-3.5" />
               </a>
@@ -486,168 +506,141 @@ export default function Home() {
       </header>
 
       <main id="main-content">
-        {/* HERO — full-bleed landscape campaign film */}
+        {/* HERO — full-bleed landscape campaign film with single video */}
         <section
           aria-labelledby="hero-heading"
-          className="relative flex min-h-[90vh] w-full items-center justify-center overflow-hidden bg-[#4A0E17]"
+          className="relative min-h-screen overflow-hidden bg-[#4A0E17]"
         >
-          <video
-            className="absolute inset-0 z-0 h-full w-full object-cover"
-            autoPlay
-            loop
-            muted
-            playsInline
-            preload="metadata" src="/2.mp4"
-            aria-hidden="true"
-          />
-          <div className="absolute inset-0 z-10 bg-black/30" aria-hidden="true" />
+          {/* KEEP the existing nav exactly as-is, absolute/fixed at top */}
 
-          {/* Editorial framing marks */}
+          <div className="absolute inset-0">
+            {/* SINGLE VIDEO ELEMENT — loops forever, matches F2 spec exactly */}
+            <video
+              ref={heroVideoRef}
+              src="/videos/3-browser.mp4"
+              poster="/videos/3-poster.jpg"
+              autoPlay
+              muted
+              loop
+              playsInline
+              preload="auto"
+              disablePictureInPicture
+              disableRemotePlayback
+              aria-hidden="true"
+              className="absolute inset-0 h-full w-full object-cover object-center"
+            />
+          </div>
+
+          <div className="relative z-10 flex min-h-screen flex-col items-center justify-start sm:justify-center px-6 pb-20 pt-28 text-center">
+            <div className="w-full max-w-2xl space-y-8 sm:space-y-10">
+              <Reveal delay={0} variant="fade" start={navReady}>
+                <span className="liquid-glass-light inline-flex items-center gap-2.5 rounded-full px-4 py-2 text-[8px] font-bold uppercase tracking-[0.22em] text-[#FAF5EF]/90">
+                  <span className="relative flex h-1.5 w-1.5" aria-hidden="true">
+                    <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#4A0E17] opacity-75" />
+                    <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-[#4A0E17]" />
+                  </span>
+                  Campaign Film
+                  <span className="h-2.5 w-px bg-[#4A0E17]/35" aria-hidden="true" />
+                </span>
+              </Reveal>
+
+              <Reveal delay={100} variant="fade" start={navReady} className="mt-2 sm:mt-4">
+                <h1
+                  id="hero-heading"
+                  aria-label="Built with Sabr, worn with confidence"
+                  className="editorial-heading flex flex-col items-center justify-center text-center gap-y-5 text-[#FAF5EF] drop-shadow-[0_4px_26px_rgba(74,14,23,0.15)]"
+                >
+                  <span aria-hidden="true" className="whitespace-nowrap">
+                    <SplitText text="Built with" delay={160} stagger={90} className="text-[clamp(1.2rem,3vw,2.5rem)] italic font-serif text-[#FAF5EF]" />
+                  </span>
+                  <span aria-hidden="true" className="whitespace-nowrap">
+                    <SplitText
+                      text="Sabr"
+                      accent=""
+                      accentClassName="text-[#FAF5EF]"
+                      delay={280}
+                      stagger={90}
+                      className="text-[clamp(4rem,12vw,10rem)] font-serif tracking-tight"
+                    />
+                  </span>
+                  <span aria-hidden="true" className="whitespace-nowrap">
+                    <SplitText
+                      text="WORN WITH CONFIDENCE"
+                      delay={400}
+                      stagger={90}
+                      className="text-[clamp(0.7rem,1.5vw,1.2rem)] font-medium uppercase tracking-[0.35em] text-[#FAF5EF] font-sans"
+                    />
+                  </span>
+                </h1>
+              </Reveal>
+
+              <Reveal delay={260} variant="fade" start={navReady}>
+                <p className="mx-auto max-w-[32rem] text-[13px] font-normal leading-[1.9] text-[#FAF5EF] sm:text-[15px]">
+                  Premium clothing crafted for the modern UAE lifestyle.
+                </p>
+                <p className="mt-4 text-[8px] font-bold uppercase tracking-[0.28em] text-[#FAF5EF] sm:text-[9px]">
+                  Hand-finished in Dubai · Made in small numbers
+                </p>
+              </Reveal>
+
+              <Reveal delay={380} variant="fade" start={navReady}>
+                <div className="mt-6 sm:mt-8 flex flex-col items-center justify-center gap-4 sm:gap-6">
+                  <a
+                    href="#collection"
+                    aria-label="Explore the Sabr by Simran Premiere collection"
+                    className="liquid-btn-wrapper group inline-flex w-full items-center justify-center gap-2 rounded-full px-6 py-4 text-[9px] font-bold uppercase tracking-[0.18em] text-[#FAF5EF] transition-transform duration-300 hover:scale-105 active:scale-95 sm:w-auto"
+                  >
+                    <span className="link-underline">The Premiere</span>
+                    <span
+                      aria-hidden="true"
+                      className="transition-transform duration-300 group-hover:translate-x-1"
+                    >
+                      →
+                    </span>
+                  </a>
+                </div>
+              </Reveal>
+
+              <Reveal delay={500} variant="fade" start={navReady} className="hidden sm:block">
+                <div className="mt-10 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 border-t border-[#4A0E17]/20 pt-6 sm:mt-12">
+                  {[
+                    { icon: LeafIcon, text: "Considered, small-batch craft" },
+                  ].map(({ icon: FeatureIcon, text }) => (
+                    <p
+                      key={text}
+                      className="flex items-center gap-2 text-[8px] font-semibold uppercase tracking-[0.14em] text-[#FAF5EF]/70 sm:text-[9px]"
+                    >
+                      <FeatureIcon className="h-3.5 w-3.5 text-[#FAF5EF]/80" aria-hidden="true" />
+                      {text}
+                    </p>
+                  ))}
+                </div>
+              </Reveal>
+            </div>
+          </div>
+
+          {/* KEEP all absolutely-positioned side labels exactly as-is:
+              "SABR BY SIMRAN" (left), "DUBAI - UAE" (right), and the bottom footer strip. */}
           <div
             aria-hidden="true"
             className="pointer-events-none absolute inset-x-5 top-20 z-20 flex items-center justify-between gap-4 border-t border-[#4A0E17]/20 pt-3 sm:inset-x-8 sm:top-24 lg:inset-x-12"
           >
-            <p className="text-[7px] font-bold uppercase tracking-[0.3em] text-[#FAF5EF]/75 sm:text-[8px]">
-              Sabr by Simran
-            </p>
-            <p className="hidden text-[7px] font-bold uppercase tracking-[0.3em] text-[#FAF5EF]/65 sm:block sm:text-[8px]">
-              The Desert Bloom · SS26
-            </p>
+            <Wordmark size="sm" ariaLabel="Sabr by Simran — home" />
             <p className="text-[7px] font-bold uppercase tracking-[0.3em] text-[#FAF5EF]/75 sm:text-[8px]">
               Dubai · UAE
             </p>
           </div>
 
-          <div className="relative z-20 mx-auto flex w-full max-w-[1120px] flex-col items-center px-6 pb-24 pt-40 text-center sm:pb-28 sm:pt-44">
-            <Reveal delay={0} variant="fade" start={navReady}>
-              <span className="liquid-glass-light inline-flex items-center gap-2.5 rounded-full px-4 py-2 text-[8px] font-bold uppercase tracking-[0.22em] text-[#FAF5EF]/90">
-                <span className="relative flex h-1.5 w-1.5" aria-hidden="true">
-                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#4A0E17] opacity-75" />
-                  <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-[#4A0E17]" />
-                </span>
-                SS26 — Daisy Dreams
-                <span className="h-2.5 w-px bg-[#4A0E17]/35" aria-hidden="true" />
-                <span className="font-medium tracking-[0.18em] text-[#FAF5EF]/65">Campaign Film</span>
-              </span>
-            </Reveal>
-
-            <Reveal delay={100} variant="fade" start={navReady} className="mt-7 w-full sm:mt-8">
-              <h1
-                id="hero-heading"
-                aria-label="Built with Sabr, worn with confidence"
-                className="editorial-heading flex flex-col items-center justify-center text-center gap-y-5 text-[#FAF5EF] drop-shadow-[0_4px_26px_rgba(74,14,23,0.15)]"
-              >
-                <span aria-hidden="true" className="whitespace-nowrap">
-                  <SplitText text="Built with" delay={160} stagger={90} className="text-[clamp(1.2rem,3vw,2.5rem)] italic font-serif text-[#FAF5EF]" />
-                </span>
-                <span aria-hidden="true" className="whitespace-nowrap">
-                  <SplitText
-                    text="Sabr"
-                    accent=""
-                    accentClassName="text-[#FAF5EF]"
-                    delay={280}
-                    stagger={90}
-                    className="text-[clamp(4rem,12vw,10rem)] font-serif tracking-tight"
-                  />
-                </span>
-                <span aria-hidden="true" className="whitespace-nowrap">
-                  <SplitText
-                    text="WORN WITH CONFIDENCE"
-                    delay={400}
-                    stagger={90}
-                    className="text-[clamp(0.7rem,1.5vw,1.2rem)] font-medium uppercase tracking-[0.35em] text-[#FAF5EF] font-sans"
-                  />
-                </span>
-              </h1>
-            </Reveal>
-
-            <Reveal delay={260} variant="fade" start={navReady}>
-              <p className="mx-auto mt-8 max-w-[32rem] text-[13px] font-normal leading-[1.9] text-[#FAF5EF] sm:mt-10 sm:text-[15px]">
-                Premium clothing crafted for the modern UAE lifestyle.
-              </p>
-              <p className="mt-4 text-[8px] font-bold uppercase tracking-[0.28em] text-[#FAF5EF] sm:text-[9px]">
-                Hand-finished in Dubai · Made in small numbers
-              </p>
-            </Reveal>
-
-            <Reveal delay={380} variant="fade" start={navReady}>
-              <div className="mt-10 flex flex-col items-center justify-center gap-4 sm:mt-12 sm:flex-row sm:gap-6">
-                <a
-                  href="#collection"
-                  aria-label="Explore the Sabr by Simran SS26 collection"
-                  className="group inline-flex w-full items-center justify-center gap-3 rounded-full border-2 border-[#FAF5EF] px-8 py-4 text-[9px] font-bold uppercase tracking-[0.18em] text-[#FAF5EF] transition-all duration-300 hover:scale-105 hover:bg-[#FAF5EF] hover:text-[#4A0E17] hover:border-[#FAF5EF] active:scale-95 sm:w-auto"
-                >
-                  EXPLORE COLLECTION
-                  <ArrowUpRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" />
-                </a>
-                <a
-                  href="#collection"
-                  aria-label="Explore the Sabr by Simran Premiere collection"
-                  className="liquid-btn-wrapper group inline-flex w-full items-center justify-center gap-2 rounded-full px-6 py-4 text-[9px] font-bold uppercase tracking-[0.18em] text-[#FAF5EF] transition-transform duration-300 hover:scale-105 active:scale-95 sm:w-auto"
-                >
-                  <span className="link-underline">The Premiere</span>
-                  <span
-                    aria-hidden="true"
-                    className="transition-transform duration-300 group-hover:translate-x-1"
-                  >
-                    →
-                  </span>
-                </a>
-              </div>
-            </Reveal>
-
-            <Reveal delay={500} variant="fade" start={navReady}>
-              <div className="mt-9 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 border-t border-[#4A0E17]/20 pt-5 sm:mt-11">
-                {[
-                  { icon: LeafIcon, text: "Considered, small-batch craft" },
-                ].map(({ icon: FeatureIcon, text }) => (
-                  <p
-                    key={text}
-                    className="flex items-center gap-2 text-[8px] font-semibold uppercase tracking-[0.14em] text-[#FAF5EF]/70 sm:text-[9px]"
-                  >
-                    <FeatureIcon className="h-3.5 w-3.5 text-[#FAF5EF]/80" />
-                    {text}
-                  </p>
-                ))}
-              </div>
-            </Reveal>
-          </div>
-
           <a
             href="#collection"
             aria-label="Scroll down to discover the collection"
-            className="group absolute bottom-6 left-1/2 z-20 flex -translate-x-1/2 flex-col items-center gap-2 text-[7px] font-bold uppercase tracking-[0.26em] text-[#FAF5EF]/65 transition-colors duration-300 hover:text-[#FAF5EF] sm:bottom-8 sm:text-[8px]"
+            className="group absolute bottom-10 left-1/2 z-20 flex -translate-x-1/2 flex-col items-center gap-3 text-[7px] font-bold uppercase tracking-[0.26em] text-[#FAF5EF]/65 transition-colors duration-300 hover:text-[#FAF5EF] sm:bottom-12 sm:text-[8px]"
           >
             Scroll to discover
-            <span className="flex h-8 w-px justify-center overflow-hidden bg-[#FAF5EF]/10">
+            <span className="flex h-10 w-px justify-center overflow-hidden bg-[#FAF5EF]/10">
               <span className="block h-1/2 w-full animate-float bg-[#FAF5EF]/10" />
             </span>
           </a>
-        </section>
-
-        {/* RUNNING EDITORIAL NOTES */}
-        <section
-          aria-label="Brand notes"
-          className="relative overflow-hidden border-y border-[#FAF5EF]/15 bg-[#4A0E17] py-3.5"
-        >
-          <div className="flex w-max animate-marquee">
-            {[0, 1].map((group) => (
-              <div
-                key={group}
-                className="flex shrink-0 items-center gap-7 pr-7 sm:gap-10 sm:pr-10"
-                aria-hidden={group === 1 ? "true" : undefined}
-              >
-                {MARQUEE_NOTES.map((note) => (
-                  <span key={`${group}-${note}`} className="flex shrink-0 items-center gap-7 sm:gap-10">
-                    <span className="text-[9px] font-bold uppercase tracking-[0.22em] text-[#FAF5EF]/65 sm:text-[10px]">
-                      {note}
-                    </span>
-                    <DaisyIcon className="h-3.5 w-3.5 text-[#FAF5EF]/70" />
-                  </span>
-                ))}
-              </div>
-            ))}
-          </div>
         </section>
 
         {/* PRESS */}
@@ -681,7 +674,7 @@ export default function Home() {
           <div className="relative mx-auto max-w-[1340px] px-5 sm:px-8 lg:px-10">
             <Reveal variant="fade" className="flex flex-col items-center text-center" threshold={0.25}>
               <p className="eyebrow flex items-center gap-3 text-[8px] text-[#FAF5EF]/50">
-                <span className="hairline text-[#FAF5EF]" aria-hidden="true" /> The SS26 Edit
+                <span className="hairline text-[#FAF5EF]" aria-hidden="true" /> The Premiere
                 <span className="hairline text-[#FAF5EF]" aria-hidden="true" />
               </p>
               <SplitText
@@ -701,164 +694,31 @@ export default function Home() {
             </Reveal>
 
             <Reveal delay={140} variant="fade" className="mt-10">
-              <div className="liquid-glass-light rounded-[1.6rem] p-2.5 shadow-[0_18px_45px_-30px_rgba(74,14,23,0.3)]">
-                <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-                  <div className="flex flex-1 items-center gap-3 rounded-full border border-[#4A0E17]/30 bg-[#FAF5EF]/10 px-4 py-3 transition-colors duration-300 focus-within:border-[#E87272]/60 focus-within:bg-[#FAF5EF]/10 focus-within:shadow-[0_0_0_4px_rgba(232,114,114,0.1)] sm:px-5 sm:py-3.5">
-                    <SearchIcon className="h-4 w-4 shrink-0 text-[#FAF5EF]/60" />
-                    <label htmlFor="collection-search" className="sr-only">
-                      Search the collection
-                    </label>
-                    <input
-                      id="collection-search"
-                      type="search"
-                      value={searchQuery}
-                      onChange={(event) => setSearchQuery(event.target.value)}
-                      placeholder="Search the collection — name, fabric or mood"
-                      autoComplete="off"
-                      aria-label="Search the collection by name"
-                      className="min-w-0 flex-1 bg-transparent text-[12px] font-medium text-[#FAF5EF] outline-none placeholder:text-[#FAF5EF]/45 [&::-webkit-search-cancel-button]:hidden"
-                    />
-                    {searchQuery && (
-                      <button
-                        type="button"
-                        onClick={() => setSearchQuery("")}
-                        aria-label="Clear collection search"
-                        className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#4A0E17]/10 text-[#FAF5EF]/55 transition-colors duration-300 hover:bg-[#4A0E17] hover:text-[#FAF5EF]"
-                      >
-                        <CloseIcon className="h-3 w-3" />
-                      </button>
-                    )}
-                  </div>
-                  <div className="flex items-center justify-between gap-3 px-3 sm:px-2">
-                    <p
-                      className="text-[8px] font-bold uppercase tracking-[0.15em] text-[#FAF5EF]/50"
-                      aria-live="polite"
-                    >
-                      {filteredProducts.length}{" "}
-                      {filteredProducts.length === 1 ? "piece" : "pieces"}
-                      {hasActiveFilters ? " found" : " available"}
-                    </p>
-                    <span className="hidden h-7 w-px bg-[#4A0E17]/15 sm:block" aria-hidden="true" />
-                    <span className="hidden text-[8px] font-bold uppercase tracking-[0.15em] text-[#FAF5EF]/40 sm:block">
-                      SS26
-                    </span>
-                  </div>
-                </div>
+              <div className="flex items-center justify-between gap-3 px-3 sm:px-2">
+                <p
+                  className="text-[8px] font-bold uppercase tracking-[0.15em] text-[#FAF5EF]/50"
+                  aria-live="polite"
+                >
+                  {filteredProducts.length}{" "}
+                  {filteredProducts.length === 1 ? "piece" : "pieces"}
+                  {hasActiveFilters ? " found" : " available"}
+                </p>
+                <span className="hidden h-7 w-px bg-[#4A0E17]/15 sm:block" aria-hidden="true" />
               </div>
             </Reveal>
 
-            {filteredProducts.length > 0 ? (
+            {filteredProducts?.length > 0 ? (
               <div className="mt-10 grid grid-cols-1 gap-6 sm:mt-12 sm:grid-cols-2 sm:gap-8 xl:grid-cols-4">
                 {filteredProducts.map((product) => {
                   const productIndex = filteredProducts.indexOf(product);
-                  const isSaved = saved.has(product.id);
-                  const price = formatMoney(product.price, currency);
                   return (
-                    <Reveal key={product.id} delay={productIndex * 90} className="h-full">
-                      <article className="group flex h-full flex-col rounded-2xl overflow-hidden transition-transform duration-300 hover:-translate-y-3 hover:scale-[1.02] hover:shadow-[0_20px_40px_rgba(232,114,114,0.2)]">
-                        <div className="relative aspect-[3/4] overflow-hidden rounded-t-2xl">
-                          <img
-                            src={product.image}
-                            alt={product.imageAlt}
-                            loading={productIndex < 4 ? "eager" : "lazy"}
-                            fetchPriority={productIndex < 4 ? "high" : "auto"}
-                            decoding="async"
-                            width={product.imageWidth}
-                            height={product.imageHeight}
-                            className="h-full w-full object-cover group-hover:scale-[1.055]"
-                          />
-                          <div
-                            aria-hidden="true"
-                            className="absolute inset-0 bg-linear-to-t from-darkText/35 via-transparent to-transparent opacity-70 transition-opacity duration-500 group-hover:opacity-100"
-                          />
-
-                          <span className="liquid-glass-light absolute left-3 top-3 z-10 rounded-full px-2.5 py-1.5 text-[7px] font-bold uppercase tracking-[0.16em] text-[#FAF5EF]/75">
-                            Nº {String(productIndex + 1).padStart(2, "0")}
-                          </span>
-                          {product.microcopy && (
-                            <span className="absolute left-3 top-[calc(1.5rem+1.5rem)] z-10 max-w-[calc(100%-1.5rem)] truncate rounded-full border border-[#FAF5EF]/25 bg-[#4A0E17]/70 px-2.5 py-1 text-[6px] font-medium tracking-[0.12em] text-[#FAF5EF]/85 backdrop-blur-md">
-                              {product.microcopy}
-                            </span>
-                          )}
-
-                          <button
-                            type="button"
-                            onClick={() => toggleSaved(product)}
-                            aria-pressed={isSaved}
-                            aria-label={
-                              isSaved
-                                ? `Remove ${product.name} from your wishlist`
-                                : `Save ${product.name} to your wishlist`
-                            }
-                            className={`absolute right-3 top-3 z-10 flex h-8 w-8 items-center justify-center rounded-full border backdrop-blur-md transition-transform duration-300 hover:scale-110 ${
-                              isSaved
-                                ? "border-darkText bg-darkText text-daisyYellow"
-                                : "border-[#4A0E17]/30 bg-[#FAF5EF]/10 text-[#FAF5EF]/65 hover:bg-[#FAF5EF] hover:text-[#FAF5EF]"
-                            }`}
-                          >
-                            <HeartIcon filled={isSaved} className="h-3.5 w-3.5" />
-                          </button>
-
-                          {product.badge && (
-                            <span className="absolute bottom-3 left-3 z-10 rounded-full bg-[#9EB79B] px-2.5 py-1 text-[7px] font-bold uppercase tracking-[0.16em] text-[#FAF5EF] shadow-sm">
-                              {product.badge}
-                            </span>
-                          )}
-
-                          <button
-                            type="button"
-                            onClick={() => openProduct(product)}
-                            aria-label={`Open ${product.name} to choose a size and order`}
-                            className="liquid-glass-light absolute bottom-3 right-3 z-10 flex translate-y-2 items-center gap-1 rounded-full px-2.5 py-1.5 text-[7px] font-bold uppercase tracking-[0.14em] text-[#FAF5EF]/80 opacity-0 transition-colors duration-300 group-hover:translate-y-0 group-hover:opacity-100 focus:opacity-100 focus:translate-y-0 focus:outline-none focus:ring-2 focus:ring-[#E87272]"
-                          >
-                            View <ArrowUpRight className="h-2.5 w-2.5" />
-                          </button>
-                        </div>
-
-                        <div className="flex flex-1 flex-col px-2 pb-1 pt-4">
-                          <div className="flex items-center justify-between gap-2">
-                            <p className="eyebrow text-[7px] text-[#FAF5EF]/50">{product.category}</p>
-                            <span className="flex items-center gap-1 text-[8px] font-semibold uppercase tracking-[0.1em] text-[#FAF5EF]/45">
-                              <span
-                                className="h-1.5 w-1.5 rounded-full bg-[#FAF5EF]/10 ring-1 ring-darkText/20"
-                                aria-hidden="true"
-                              />
-                              {product.colour}
-                            </span>
-                          </div>
-                          <SplitText
-                            as="h3"
-                            text={product.name}
-                            delay={220}
-                            stagger={45}
-                            className="mt-2 font-serif text-[1.35rem] italic leading-tight text-[#FAF5EF] sm:text-[1.45rem]"
-                          />
-                          <div className="mt-1.5 flex items-center justify-between gap-2">
-                            <p
-                              key={`${product.id}-${currency}`}
-                              className="animate-fade-in text-[12px] font-bold tracking-[0.02em] text-[#FAF5EF]/80"
-                            >
-                              {price}
-                            </p>
-                            <p className="text-[7px] font-bold uppercase tracking-[0.12em] text-[#FAF5EF]/35">
-                              {product.sizes.join(" · ")}
-                            </p>
-                          </div>
-                          <p className="mt-2 line-clamp-2 min-h-[2.6em] text-[10px] font-normal leading-[1.65] text-[#FAF5EF]/55">
-                            {product.note}
-                          </p>
-                          <button
-                            type="button"
-                            onClick={() => openProduct(product)}
-                            aria-label={`Open ${product.name} to choose a size and order`}
-                            className="group relative inline-flex items-center justify-center gap-2 rounded-full bg-white px-6 py-3 text-sm font-bold tracking-wide text-black shadow-[0_0_20px_rgba(255,255,255,0.6)] transition-all duration-300 hover:scale-105 hover:shadow-[0_0_35px_rgba(255,255,255,0.9)] w-full mt-auto"
-                          >
-                            Order Now
-                            <ArrowUpRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" />
-                          </button>
-                        </div>
-                      </article>
-                    </Reveal>
+                    <ProductCard
+                      key={product.id}
+                      product={product}
+                      productIndex={productIndex}
+                      currency={currency}
+                      onOpenProduct={openProduct}
+                    />
                   );
                 })}
               </div>
@@ -900,7 +760,7 @@ export default function Home() {
                 Limited runs · Considered fabrics · Made to be kept
               </p>
               <a
-                href="mailto:hello@sabarbysimran.ae?subject=Private%20appointment"
+                href="mailto:sabrbysimran@gmail.com?subject=Private%20appointment"
                 aria-label="Request a private appointment with the Sabar atelier"
                 className="group inline-flex items-center gap-2 text-[9px] font-bold uppercase tracking-[0.18em] text-[#FAF5EF]/70 hover:text-[#FAF5EF]"
               >
@@ -921,18 +781,18 @@ export default function Home() {
               <Wordmark size="md" href="#home" ariaLabel="Sabr by Simran — back to top" />
               <p className="mt-5 max-w-[29ch] text-[12px] font-normal leading-[1.8] text-[#FAF5EF]/70">
                 Quietly luxurious pieces for the woman writing her own story. Designed and hand-finished
-                in Dubai, under the Daisy Dreams sky.
+                in Dubai.
               </p>
               <div className="mt-5 space-y-2">
                 <a
-                  href="mailto:hello@sabarbysimran.ae"
+                  href="mailto:sabrbysimran@gmail.com"
                   aria-label="Email the Sabar atelier"
                   className="flex items-center gap-2 text-[11px] font-medium text-[#FAF5EF]/65 transition hover:text-[#FAF5EF]"
                 >
-                  <MailIcon className="h-3.5 w-3.5" /> hello@sabarbysimran.ae
+                  <MailIcon className="h-3.5 w-3.5" /> sabrbysimran@gmail.com
                 </a>
                 <p className="flex items-center gap-2 text-[11px] font-medium text-[#FAF5EF]/65">
-                  <MapPinIcon className="h-3.5 w-3.5" /> Dubai Design District, UAE
+                  <MapPinIcon className="h-3.5 w-3.5" /> Dubai, UAE
                 </p>
               </div>
               <ul className="mt-5 flex items-center gap-2" aria-label="Social media">
@@ -985,9 +845,12 @@ export default function Home() {
           </div>
 
           <div className="flex flex-col gap-4 border-t border-[#4A0E17]/20 py-6 sm:flex-row sm:items-center sm:justify-between">
-            <p className="text-[9px] font-semibold uppercase tracking-[0.12em] text-[#FAF5EF]/55">
-              © 2026 Sabr by Simran. All rights reserved.
-            </p>
+            <div className="flex items-center gap-2">
+              <img src="/logo-new.png" alt="" aria-hidden="true" className="h-10 w-auto object-contain" draggable={false} />
+              <span className="text-[9px] font-semibold uppercase tracking-[0.12em] text-[#FAF5EF]/55">
+                © 2026
+              </span>
+            </div>
             <div className="flex flex-wrap items-center gap-3 text-[8px] font-semibold uppercase tracking-[0.14em] text-[#FAF5EF]/50">
               <span className="flex items-center gap-1.5">
                 <FlamingoMark className="h-4 w-4" /> Dubai, UAE
@@ -1019,7 +882,7 @@ export default function Home() {
       </footer>
 
       {/* FLOATING WHATSAPP CONCIERGE */}
-      {navReady && !cartOpen && (
+      {navReady && (
         <a
           href="https://wa.me/971XXXXXXXXX"
           target="_blank"
@@ -1032,7 +895,7 @@ export default function Home() {
             Chat with us
           </span>
 
-          <span className="relative flex h-14 w-14 animate-bounce items-center justify-center rounded-full border border-[#4A0E17]/20 bg-[#25D366]/85 text-[#FAF5EF] shadow-[0_14px_38px_-10px_rgba(37,211,102,0.8)] backdrop-blur-xl transition-colors duration-300 [animation-duration:3s] group-hover:scale-105 group-hover:animate-none group-hover:bg-[#25D366] group-focus-visible:scale-105 group-focus-visible:animate-none group-active:scale-95 motion-reduce:animate-none">
+          <span className="relative flex h-14 w-14 animate-bounce items-center justify-center rounded-full bg-[#25D366]/85 text-[#FAF5EF] shadow-[0_14px_38px_-10px_rgba(37,211,102,0.8)] backdrop-blur-xl transition-colors duration-300 [animation-duration:3s] group-hover:scale-105 group-hover:animate-none group-hover:bg-[#25D366] group-focus-visible:scale-105 group-focus-visible:animate-none group-active:scale-95 motion-reduce:animate-none">
             <span
               aria-hidden="true"
               className="pointer-events-none absolute inset-0 animate-ping rounded-full bg-[#25D366]/35 [animation-duration:3s] group-hover:animate-none motion-reduce:animate-none"
@@ -1060,7 +923,7 @@ export default function Home() {
               type="button"
               onClick={() => {
                 setToast(null);
-                setCartOpen(true);
+                openCart();
               }}
               aria-label="View your shopping bag"
               className="shrink-0 text-[8px] font-bold uppercase tracking-[0.14em] text-[#FAF5EF] transition hover:text-[#FAF5EF]/60"

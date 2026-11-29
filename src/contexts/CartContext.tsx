@@ -36,6 +36,9 @@ type CartContextValue = {
   }>;
   cartCount: number;
   cartSubtotalAed: number;
+  isCartOpen: boolean;
+  openCart: () => void;
+  closeCart: () => void;
 };
 
 const CartContext = createContext<CartContextValue | null>(null);
@@ -43,6 +46,9 @@ const CartContext = createContext<CartContextValue | null>(null);
 const CART_STORAGE_KEY = "sabr-cart-v1";
 
 function loadCartFromStorage(): CartItem[] {
+  if (typeof window === 'undefined') {
+    return [];
+  }
   try {
     const stored = localStorage.getItem(CART_STORAGE_KEY);
     if (stored) {
@@ -67,6 +73,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const [cart, setCart] = useState<CartItem[]>(() => loadCartFromStorage());
   const [currency, setCurrencyState] = useState<CurrencyCode>("AED");
   const [hydrated, setHydrated] = useState(false);
+  const [isCartOpen, setIsCartOpen] = useState(false);
 
   // Persist cart changes to localStorage
   useEffect(() => {
@@ -122,6 +129,9 @@ export function CartProvider({ children }: { children: ReactNode }) {
     setCart([]);
   }, []);
 
+  const openCart = useCallback(() => setIsCartOpen(true), []);
+  const closeCart = useCallback(() => setIsCartOpen(false), []);
+
   const cartItems = useMemo(
     () =>
       cart.flatMap((line) => {
@@ -140,7 +150,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
     [cart]
   );
 
-  const cartCount = cartItems.reduce((total, item) => total + item.quantity, 0);
+  const cartCount = (cartItems || []).reduce((total, item) => total + item.quantity, 0);
   const cartSubtotalAed = cartItems.reduce(
     (total, item) => total + item.product.price * item.quantity,
     0
@@ -155,11 +165,14 @@ export function CartProvider({ children }: { children: ReactNode }) {
       changeQuantity,
       clearCart,
       setCurrency,
-      cartItems,
+      cartItems: cartItems || [],
       cartCount,
       cartSubtotalAed,
+      isCartOpen,
+      openCart,
+      closeCart,
     }),
-    [cart, currency, addToCart, removeFromCart, changeQuantity, clearCart, cartItems, cartCount, cartSubtotalAed]
+    [cart, currency, addToCart, removeFromCart, changeQuantity, clearCart, cartItems, cartCount, cartSubtotalAed, isCartOpen, openCart, closeCart]
   );
 
   // Don't render children until hydrated to avoid SSR mismatch

@@ -1,14 +1,9 @@
 /**
- * Dashboard Supabase data layer.
- * Reads `orders` and `products` from the shared Supabase database.
- * Falls back to seed data when Supabase is not configured (e.g. local preview).
+ * Dashboard Supabase data layer — BROWSER SIDE ONLY.
+ * Reads `orders` and `products` from the shared Supabase database using browser client.
+ * NO FALLBACKS - must use live Supabase data.
  */
 import { getSupabaseClient, isSupabaseConfigured } from "./supabase";
-import {
-  INITIAL_PRODUCTS,
-  INITIAL_ORDERS,
-  INITIAL_CUSTOMERS,
-} from "./seed-data";
 import type {
   DashboardCustomer,
   DashboardOrder,
@@ -18,28 +13,29 @@ import type {
 } from "@/components/dashboard/types";
 
 // ──────────────────────────────────────────────────────────────
-// Mappers: Supabase snake_case rows → Dashboard camelCase models
+// DB row shape — matches actual Supabase `orders` table (snake_case)
 // ──────────────────────────────────────────────────────────────
 
 interface SupabaseOrderRow {
   id: string;
-  reference: string;
-  customer_name: string;
-  customer_phone: string;
-  customer_address: string;
-  customer_emirate: string;
-  payment_method: string;
-  currency: string;
-  total_aed: number;
   status: string;
+  payment_method: string | null;
+  currency: string | null;
+  customer_name: string;
+  customer_phone: string | null;
+  customer_address: string | null;
+  customer_emirate: string | null;
+  total_aed: number;
   items_json: Array<{
     product_id: string;
     name: string;
     quantity: number;
-    size: string;
-    price?: number;
+    price_aed?: number;
+    size?: string;
   }>;
   created_at: string;
+  paid_at: string | null;
+  idempotency_key: string | null;
 }
 
 interface SupabaseProductRow {
@@ -56,28 +52,66 @@ interface SupabaseProductRow {
   microcopy?: string | null;
 }
 
-function mapOrder(row: SupabaseOrderRow, index: number): DashboardOrder {
-  const items = (row.items_json || []).map((item, i) => ({
-    productId: Number(item.product_id) || index,
+// ──────────────────────────────────────────────────────────────
+// Mappers: Supabase snake_case rows → Dashboard camelCase models
+// ──────────────────────────────────────────────────────────────
+
+/**
+ * Map DB raw status to display OrderStatus.
+ * DB stores: cod_pending | pending_payment | paid | shipped | delivered | cancelled
+ * UI shows: Pending | Paid | Shipped | Delivered | Cancelled
+ */
+function mapStatus(raw: string | undefined | null): OrderStatus {
+  if (!raw) return "Pending";
+  const normalized = String(raw).toLowerCase();
+  if (normalized === "cod_pending" || normalized === "pending_payment") return "Pending";
+  if (normalized === "paid") return "Paid";
+  if (normalized === "shipped") return "Shipped";
+  if (normalized === "delivered") return "Delivered";
+  if (normalized === "cancelled") return "Cancelled";
+  return "Pending";
+}
+
+// Product ID → image path mapping (from public/ images)
+const PRODUCT_IMAGE_MAP: Record<string, string> = {
+  "black-swan": "/The Black Swan.png",
+  "eclat": "/The Éclat.png",
+  "espresso": "/The Espresso.png",
+  "coco": "/The Coco.png",
+};
+
+function getProductImage(productId: string): string {
+  return PRODUCT_IMAGE_MAP[productId] || "";
+}
+
+function mapSupabaseOrder(row: SupabaseOrderRow): DashboardOrder {
+  const year = new Date(row.created_at).getFullYear();
+  const derivedRef = row.id
+    ? `SBS-${year}-${row.id.replace(/-/g, '').slice(0, 5).toUpperCase()}`
+    : 'SBS-UNKNOWN';
+
+  // Items: DB stores items_json with price_aed; map to Dashboard OrderItem
+  const items = (row.items_json || []).map((item) => ({
+    productId: item.product_id, // keep as string
     name: item.name,
     sku: item.product_id,
-    size: item.size,
+    size: item.size || "M",
     quantity: item.quantity,
-    price: item.price ?? Math.round(row.total_aed / Math.max(1, item.quantity)),
-    image: "/images/garment-1.jpg",
+    price: item.price_aed ?? Math.round(row.total_aed / Math.max(1, item.quantity)),
+    image: getProductImage(item.product_id),
   }));
 
   return {
-    id: index,
-    orderNumber: row.reference,
-    customerName: row.customer_name,
-    customerEmail: `${row.customer_phone}@sabr.ae`, // Supabase orders don't collect email
-    customerPhone: row.customer_phone,
-    shippingAddress: row.customer_address,
+    id: row.id, // keep UUID as string
+    orderNumber: derivedRef,
+    customerName: row.customer_name || '',
+    customerEmail: "", // DB has no email column
+    customerPhone: row.customer_phone || '',
+    shippingAddress: row.customer_address || '',
     emirate: (row.customer_emirate as EmirateName) || "Dubai",
-    totalAmount: Number(row.total_aed),
-    status: (row.status.charAt(0).toUpperCase() + row.status.slice(1)) as OrderStatus,
-    paymentMethod: row.payment_method,
+    totalAmount: row.total_aed,
+    status: mapStatus(row.status),
+    paymentMethod: row.payment_method || 'mock',
     courierService: "Sabr White-Glove Chauffeur",
     notes: "",
     items,
@@ -85,9 +119,9 @@ function mapOrder(row: SupabaseOrderRow, index: number): DashboardOrder {
   };
 }
 
-function mapProduct(row: SupabaseProductRow, index: number): DashboardProduct {
+function mapProduct(row: SupabaseProductRow): DashboardProduct {
   return {
-    id: index,
+    id: Number(row.id) || 0,
     sku: row.id,
     name: row.name,
     collection: "SS26 — Daisy Dreams",
@@ -108,23 +142,25 @@ function mapProduct(row: SupabaseProductRow, index: number): DashboardProduct {
 // ──────────────────────────────────────────────────────────────
 
 export async function fetchOrders(): Promise<DashboardOrder[]> {
-  if (!isSupabaseConfigured()) return INITIAL_ORDERS as unknown as DashboardOrder[];
+  if (!isSupabaseConfigured()) {
+    throw new Error('Supabase not configured - cannot fetch orders');
+  }
 
   const client = getSupabaseClient();
-  if (!client) return INITIAL_ORDERS as unknown as DashboardOrder[];
+  if (!client) throw new Error('Supabase client unavailable');
 
   const { data, error } = await client
     .from("orders")
-    .select("*")
+    .select('id,status,payment_method,currency,customer_name,customer_phone,customer_address,customer_emirate,total_aed,items_json,created_at,paid_at,idempotency_key')
     .order("created_at", { ascending: false })
     .limit(50);
 
   if (error) {
     console.error("[Supabase] fetchOrders failed:", error.message);
-    return INITIAL_ORDERS as unknown as DashboardOrder[];
+    throw new Error(`Supabase fetchOrders failed: ${error.message}`);
   }
 
-  return (data || []).map(mapOrder);
+  return (data || []).map(mapSupabaseOrder);
 }
 
 // ──────────────────────────────────────────────────────────────
@@ -132,19 +168,22 @@ export async function fetchOrders(): Promise<DashboardOrder[]> {
 // ──────────────────────────────────────────────────────────────
 
 export async function fetchProducts(): Promise<DashboardProduct[]> {
-  if (!isSupabaseConfigured()) return INITIAL_PRODUCTS as unknown as DashboardProduct[];
+  if (!isSupabaseConfigured()) {
+    throw new Error('Supabase not configured - cannot fetch products');
+  }
 
   const client = getSupabaseClient();
-  if (!client) return INITIAL_PRODUCTS as unknown as DashboardProduct[];
+  if (!client) throw new Error('Supabase client unavailable');
 
   const { data, error } = await client
     .from("products")
     .select("*")
-    .order("created_at", { ascending: false });
+    .order("created_at", { ascending: false })
+    .limit(50);
 
   if (error) {
     console.error("[Supabase] fetchProducts failed:", error.message);
-    return INITIAL_PRODUCTS as unknown as DashboardProduct[];
+    throw new Error(`Supabase fetchProducts failed: ${error.message}`);
   }
 
   return (data || []).map(mapProduct);
@@ -155,7 +194,7 @@ export async function fetchProducts(): Promise<DashboardProduct[]> {
 // ──────────────────────────────────────────────────────────────
 
 export async function updateOrderStatus(
-  id: number,
+  id: string, // UUID
   updates: { status?: OrderStatus; notes?: string; courierService?: string }
 ): Promise<{ ok: boolean; error?: string }> {
   if (!isSupabaseConfigured()) {
@@ -165,15 +204,24 @@ export async function updateOrderStatus(
   const client = getSupabaseClient();
   if (!client) return { ok: false, error: "Supabase client unavailable" };
 
+  // Translate display status back to DB raw value
+  const statusMap: Record<OrderStatus, string> = {
+    Pending: "pending_payment",
+    Paid: "paid",
+    Shipped: "shipped",
+    Delivered: "delivered",
+    Cancelled: "cancelled",
+  };
+
   const updateData: Record<string, unknown> = {};
   if (updates.status) {
-    updateData.status = updates.status.toLowerCase();
+    updateData.status = statusMap[updates.status] || updates.status.toLowerCase();
   }
 
   const { error } = await (client as any)
     .from("orders")
     .update(updateData)
-    .eq("reference", String(id));
+    .eq("id", id); // match by id (UUID), not reference
 
   if (error) {
     console.error("[Supabase] updateOrderStatus failed:", error.message);
@@ -187,7 +235,9 @@ export async function updateOrderStatus(
 // ──────────────────────────────────────────────────────────────
 
 export async function fetchCustomers(): Promise<DashboardCustomer[]> {
-  if (!isSupabaseConfigured()) return INITIAL_CUSTOMERS as unknown as DashboardCustomer[];
+  if (!isSupabaseConfigured()) {
+    throw new Error('Supabase not configured - cannot fetch customers');
+  }
 
   const orders = await fetchOrders();
   const seen = new Map<string, DashboardCustomer>();
@@ -201,7 +251,7 @@ export async function fetchCustomers(): Promise<DashboardCustomer[]> {
         phone: order.customerPhone,
         emirate: order.emirate,
         address: order.shippingAddress,
-        vipTier: "Atelier Member",
+        vipTier: "Standard",
         totalSpent: order.totalAmount,
         ordersCount: 1,
         preferredSize: "M",

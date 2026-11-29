@@ -1,19 +1,27 @@
 import { NextRequest, NextResponse } from "next/server";
-import { fetchOrders, updateOrderStatus } from "@/lib/supabase-data";
-import { INITIAL_ORDERS } from "@/lib/seed-data";
+import { fetchOrders, updateOrderStatus } from "@/lib/supabase-data-server";
 import type { OrderStatus } from "@/components/dashboard/types";
+import { requireSession } from "@/lib/require-session";
 
-export async function GET() {
+export async function GET(request: Request) {
+  // Verify session
+  const authError = await requireSession();
+  if (authError) return authError;
+
   try {
     const orders = await fetchOrders();
-    return NextResponse.json({ orders: orders.length ? orders : INITIAL_ORDERS });
+    return NextResponse.json({ orders });
   } catch (error) {
     console.error("Error in GET /api/orders:", error);
-    return NextResponse.json({ orders: INITIAL_ORDERS });
+    return NextResponse.json({ orders: [] }, { status: 500 });
   }
 }
 
-export async function PATCH(req: NextRequest) {
+export async function PATCH(req: Request) {
+  // Verify session
+  const authError = await requireSession();
+  if (authError) return authError;
+
   try {
     const body = await req.json();
     const { id, status, notes, courierService } = body;
@@ -40,7 +48,11 @@ export async function PATCH(req: NextRequest) {
   }
 }
 
-export async function POST(req: NextRequest) {
+export async function POST(req: Request) {
+  // Verify session
+  const authError = await requireSession();
+  if (authError) return authError;
+
   try {
     const body = await req.json();
     const randomSuffix = Math.floor(9483 + Math.random() * 500);

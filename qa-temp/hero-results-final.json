@@ -1,0 +1,52 @@
+{
+  "mobile": {
+    "viewport": "390x844",
+    "pageErrors": [],
+    "consoleErrors": [],
+    "videoCount": 1,
+    "videoSrc": "/videos/3-browser.mp4",
+    "videoPaused": false,
+    "videoReadyState": 4,
+    "exploreCollectionButtonCount": 0,
+    "premiereButtonCount": 1,
+    "heroButtons": [
+      {
+        "text": "The Premiere→",
+        "className": "liquid-btn-wrapper group inline-flex w-full items-center justify-center gap-2 rounded-full px-6 py-4 text-[9px] font-bold uppercase tracking-[0.18em] text-[#FAF5EF] transition-transform duration-300 hover:scale-105 active:scale-95 sm:w-auto"
+      },
+      {
+        "text": "Scroll to discover",
+        "className": "group absolute bottom-10 left-1/2 z-20 flex -translate-x-1/2 flex-col items-center gap-3 text-[7px] font-bold uppercase tracking-[0.26em] text-[#FAF5EF]/65 transition-colors duration-300 hover:text-[#FAF5EF] sm:bottom-12 sm:text-[8px]"
+      }
+    ],
+    "heroTextOverlapCount": 0,
+    "docHeightPx": 5105,
+    "screenshotPath": "D:\\Desktop\\Sabr\\2\\qa-temp\\screens\\hero-mobile.png",
+    "screenshotBytes": 457694
+  },
+  "desktop": {
+    "viewport": "1440x900",
+    "pageErrors": [],
+    "consoleErrors": [],
+    "videoCount": 1,
+    "videoSrc": "/videos/3-browser.mp4",
+    "videoPaused": false,
+    "videoReadyState": 4,
+    "exploreCollectionButtonCount": 0,
+    "premiereButtonCount": 1,
+    "heroButtons": [
+      {
+        "text": "The Premiere→",
+        "className": "liquid-btn-wrapper group inline-flex w-full items-center justify-center gap-2 rounded-full px-6 py-4 text-[9px] font-bold uppercase tracking-[0.18em] text-[#FAF5EF] transition-transform duration-300 hover:scale-105 active:scale-95 sm:w-auto"
+      },
+      {
+        "text": "Scroll to discover",
+        "className": "group absolute bottom-10 left-1/2 z-20 flex -translate-x-1/2 flex-col items-center gap-3 text-[7px] font-bold uppercase tracking-[0.26em] text-[#FAF5EF]/65 transition-colors duration-300 hover:text-[#FAF5EF] sm:bottom-12 sm:text-[8px]"
+      }
+    ],
+    "heroTextOverlapCount": 0,
+    "docHeightPx": 2704,
+    "screenshotPath": "D:\\Desktop\\Sabr\\2\\qa-temp\\screens\\hero-desktop.png",
+    "screenshotBytes": 1601645
+  }
+}

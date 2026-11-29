@@ -1,0 +1,107 @@
+{
+  "mobile": {
+    "viewport": "390x844",
+    "pageErrors": [],
+    "consoleErrors": [],
+    "videoCount": 1,
+    "videoSrc": "/videos/3-browser.mp4",
+    "videoPaused": false,
+    "cartButtonCount": 1,
+    "cardOverlayTextCount": 0,
+    "cardVisibleTexts": [
+      "TheBlackSwanAED 1,000Order Now",
+      "TheÉclatAED 800Order Now",
+      "TheEspressoAED 1,500Order Now",
+      "TheCocoAED 1,800Order Now"
+    ],
+    "docHeightPx": 5115
+  },
+  "desktop": {
+    "viewport": "1440x900",
+    "pageErrors": [],
+    "consoleErrors": [],
+    "videoCount": 1,
+    "videoSrc": "/videos/3-browser.mp4",
+    "videoPaused": false,
+    "cartButtonCount": 1,
+    "cardOverlayTextCount": 0,
+    "cardVisibleTexts": [
+      "TheBlackSwanAED 1,000Order Now",
+      "TheÉclatAED 800Order Now",
+      "TheEspressoAED 1,500Order Now",
+      "TheCocoAED 1,800Order Now"
+    ],
+    "docHeightPx": 2712
+  },
+  "detailDesktop": {
+    "pageErrors": [],
+    "consoleErrors": [],
+    "url": "https://sabar-by-simran.vercel.app/product/black-swan",
+    "thumbnailCount": 4,
+    "activeThumbRingPx": "2px",
+    "nameText": "The Black Swan",
+    "priceText": "AED 1,000",
+    "descriptionText": "The coat is crafted from a richly textured tweed fabric, woven with black, white and subtle lilac hues. It features dramatic black feather cuffs that add volume to the movement, complemented by a gold-toned brooch for an elegant, statement finish.",
+    "descriptionMatchesExact": true,
+    "ctaLabels": [
+      "Add to Bag",
+      "Order Now"
+    ],
+    "stickyApplied": "sticky",
+    "columnCount": 2,
+    "mobilePaddingPx": 0,
+    "leftColumnPct": 55
+  },
+  "detailMobile": {
+    "pageErrors": [],
+    "consoleErrors": [],
+    "url": "https://sabar-by-simran.vercel.app/product/black-swan",
+    "thumbnailCount": 4,
+    "activeThumbRingPx": "2px",
+    "nameText": "The Black Swan",
+    "priceText": "AED 1,000",
+    "descriptionText": "The coat is crafted from a richly textured tweed fabric, woven with black, white and subtle lilac hues. It features dramatic black feather cuffs that add volume to the movement, complemented by a gold-toned brooch for an elegant, statement finish.",
+    "descriptionMatchesExact": true,
+    "ctaLabels": [
+      "Add to Bag",
+      "Order Now"
+    ],
+    "stickyApplied": "relative",
+    "columnCount": 1,
+    "mobilePaddingPx": 20,
+    "leftColumnPct": 100
+  },
+  "clickFlow": {
+    "pageErrors": [],
+    "consoleErrors": [],
+    "cardClickUrl": "https://sabar-by-simran.vercel.app/product/black-swan",
+    "sizeAriaPressed": "true",
+    "noSizeAddToBag": {
+      "toastText": "",
+      "urlChanged": false,
+      "drawerOpen": false
+    },
+    "addToBag": {
+      "drawerOpen": true,
+      "urlChanged": false
+    },
+    "orderNow": {
+      "drawerOpen": false,
+      "urlIncludesCheckout": true
+    },
+    "priceConsistency": {
+      "card": "",
+      "detail": "",
+      "cartLine": "",
+      "checkout": "",
+      "allEqual": false
+    },
+    "checkout": {
+      "currencyTokensFound": [
+        "AED"
+      ],
+      "usdOrDollarCount": 0,
+      "placeOrderGapPx": 0
+    }
+  }
+}

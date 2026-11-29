@@ -6,6 +6,10 @@
   "observability": {
     "enabled": true
   },
+  "vars": {
+    "VITE_SUPABASE_URL": "https://ikakqviwnebvhqcxpwoc.supabase.co",
+    "VITE_SUPABASE_ANON_KEY": "sb_publishable_f9mI6FgCyJD6z-5r7_2p6w_S84TtSaN"
+  },
   "assets": {
     "directory": "dist",
     "not_found_handling": "single-page-application"

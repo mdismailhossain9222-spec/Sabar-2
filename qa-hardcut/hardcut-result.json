@@ -1,0 +1,56 @@
+{
+  "observedClipOrder": [
+    "3-browser.mp4",
+    "1.mp4",
+    "2.mp4",
+    "3-browser.mp4",
+    "1.mp4"
+  ],
+  "uniqueClips": [
+    "3-browser.mp4",
+    "1.mp4",
+    "2.mp4"
+  ],
+  "transitions": [
+    {
+      "from": null,
+      "to": "3-browser.mp4",
+      "timestamp": 1020,
+      "gapMs": null
+    },
+    {
+      "from": "3-browser.mp4",
+      "to": "1.mp4",
+      "timestamp": 8102,
+      "gapMs": 7082
+    },
+    {
+      "from": "1.mp4",
+      "to": "2.mp4",
+      "timestamp": 17185,
+      "gapMs": 9083
+    },
+    {
+      "from": "2.mp4",
+      "to": "3-browser.mp4",
+      "timestamp": 29288,
+      "gapMs": 12103
+    },
+    {
+      "from": "3-browser.mp4",
+      "to": "1.mp4",
+      "timestamp": 39363,
+      "gapMs": 10075
+    }
+  ],
+  "interClipGaps": [
+    7082,
+    9083,
+    12103,
+    10075
+  ],
+  "avgInterClipGapMs": 9586,
+  "maxInterClipGapMs": 12103,
+  "allThreeSeenIn40s": true,
+  "pageerrors": []
+}

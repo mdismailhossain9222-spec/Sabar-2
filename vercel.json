@@ -1,0 +1,27 @@
+{
+  "buildCommand": "npm run build",
+  "outputDirectory": "dist",
+  "framework": "vite",
+  "rewrites": [
+    { "source": "/assets/(.*)", "destination": "/assets/$1" },
+    { "source": "/the-black-swan-1.jpg", "destination": "/the-black-swan-1.jpg" },
+    { "source": "/the-black-swan-2.jpg", "destination": "/the-black-swan-2.jpg" },
+    { "source": "/the-black-swan-3.jpg", "destination": "/the-black-swan-3.jpg" },
+    { "source": "/the-black-swan-4.jpg", "destination": "/the-black-swan-4.jpg" },
+    { "source": "/the-eclat-1.jpg", "destination": "/the-eclat-1.jpg" },
+    { "source": "/the-eclat-2.jpg", "destination": "/the-eclat-2.jpg" },
+    { "source": "/the-eclat-3.jpg", "destination": "/the-eclat-3.jpg" },
+    { "source": "/the-eclat-4.jpg", "destination": "/the-eclat-4.jpg" },
+    { "source": "/the-espresso-1.jpg", "destination": "/the-espresso-1.jpg" },
+    { "source": "/the-espresso-2.jpg", "destination": "/the-espresso-2.jpg" },
+    { "source": "/the-espresso-3.jpg", "destination": "/the-espresso-3.jpg" },
+    { "source": "/the-coco-1.jpg", "destination": "/the-coco-1.jpg" },
+    { "source": "/the-coco-2.jpg", "destination": "/the-coco-2.jpg" },
+    { "source": "/the-coco-3.jpg", "destination": "/the-coco-3.jpg" },
+    { "source": "/the-coco-4.jpg", "destination": "/the-coco-4.jpg" },
+    { "source": "/1.mp4", "destination": "/1.mp4" },
+    { "source": "/2.mp4", "destination": "/2.mp4" },
+    { "source": "/3.mov", "destination": "/3.mov" },
+    { "source": "/(.*)", "destination": "/index.html" }
+  ]
+}

@@ -1,4 +1,4 @@
-import type { SVGProps } from "react";
+﻿import type { SVGProps } from "react";
 
 type MarkProps = SVGProps<SVGSVGElement> & { withDisc?: boolean };
 
@@ -67,48 +67,32 @@ type WordmarkProps = {
   size?: "sm" | "md" | "lg";
   href?: string;
   ariaLabel?: string;
-  showMark?: boolean;
 };
 
-const wordSizes = {
-  sm: { name: "text-[1.5rem]", tag: "text-[6px] tracking-[0.42em]", mark: "h-7 w-7" },
-  md: { name: "text-[2rem]", tag: "text-[7px] tracking-[0.4em]", mark: "h-9 w-9" },
-  lg: { name: "text-[2.75rem]", tag: "text-[8px] tracking-[0.44em]", mark: "h-12 w-12" },
+const logoSizes = {
+  sm: "h-7 w-auto max-w-[100px]",
+  md: "h-9 w-auto max-w-[140px]",
+  lg: "h-12 w-auto max-w-[180px]",
 };
 
 export function Wordmark({
   className = "",
   size = "md",
   href = "#home",
-  ariaLabel = "Sabr by Simran — home",
-  showMark = true,
+  ariaLabel = "Sabr by Simran â€” home",
 }: WordmarkProps) {
-  const s = wordSizes[size];
+  const s = logoSizes[size];
+  const isDarkBackground = className.includes("navbar") || className.includes("nav-pill") || className.includes("bg-maroon") || className.includes("dark") || true; // Simplified for testing
+  const logoClass = `${s} select-none transition-transform duration-500 group-hover:rotate-[-3deg] ${isDarkBackground ? 'filter invert brightness-150 sepia hue-rotate-270 saturate-150 contrast-125' : ''}`;
   return (
     <a
       href={href}
       aria-label={ariaLabel}
-      className={`group inline-flex items-center gap-2.5 ${className}`}
+      className={`group inline-flex items-center ${className}`}
     >
-      {showMark && (
-        <span
-          className={`${s.mark} flex shrink-0 items-center justify-center rounded-full border border-[#FAF5EF]/30 bg-[#FAF5EF]/10 text-[#FAF5EF] transition-transform duration-500 group-hover:rotate-[-8deg]`}
-        >
-          <FlamingoMark className="h-[72%] w-[72%]" />
-        </span>
-      )}
-      <span className="flex flex-col items-start leading-none">
-        <span
-          className={`font-serif italic tracking-[-0.045em] text-[#FAF5EF] ${s.name}`}
-        >
-          Sabr
-        </span>
-        <span
-          className={`mt-1.5 pl-[2px] font-sans font-bold uppercase ${s.tag} text-[#FAF5EF]/70`}
-        >
-          By Simran
-        </span>
-      </span>
+      <img src="/logo-new.png" alt="Sabr by Simran" className="h-10 w-auto object-contain" />
     </a>
   );
 }
+
+

@@ -1,9 +1,8 @@
-import {
+﻿import {
+  useCallback,
   useEffect,
   useMemo,
-  useRef,
   useState,
-  type FormEvent,
 } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { useCart } from "@/contexts/CartContext";
@@ -11,66 +10,92 @@ import { FlamingoMark, Wordmark } from "@/components/Brand";
 import {
   ArrowUpRight,
   BagIcon,
-  CheckIcon,
   ChevronLeft,
   ChevronRight,
   CloseIcon,
-  DaisyIcon,
   LeafIcon,
   LockIcon,
+  MailIcon,
   MapPinIcon,
-  MinusIcon,
-  PlusIcon,
   RulerIcon,
   ShieldIcon,
   SparkleIcon,
   TruckIcon,
   WhatsAppIcon,
 } from "@/components/Icons";
-import { PRODUCTS, formatMoney, type CurrencyCode, type Product } from "@/data/shop";
+import { PRODUCTS, formatMoney } from "@/data/shop";
+import { getSizeChart, sizeChartHeaders, renderRow, SIZE_CHART_NOTE, productIdsWithCharts, SizeChartRow, CocoSizeChartRow } from "@/data/size-chart";
 import { Reveal } from "@/components/Reveal";
+
+type ToastMessage = { id: number; message: string; action?: "bag" };
 
 /** Extra images per product for the gallery. */
 const GALLERY_IMAGES: Record<string, string[]> = {
   "black-swan": [
-    "/The Black Swan.JPG",
-    "/swan2.JPG",
-    "/swan3.png",
-    "/swan4.JPG",
+    "/the-black-swan-1.jpg",
+    "/the-black-swan-2.jpg",
+    "/the-black-swan-3.jpg",
+    "/the-black-swan-4.jpg",
   ],
   "eclat": [
-    "/The Éclat.png",
-    "/The 2.JPG",
-    "/the 3.JPG",
-    "/the 4.JPG",
+    "/the-eclat-1.jpg",
+    "/the-eclat-2.jpg",
+    "/the-eclat-3.jpg",
+    "/the-eclat-4.jpg",
   ],
   "espresso": [
-    "/The Espresso.png",
-    "/expresso 2.JPG",
-    "/expresso 3.JPG",
+    "/the-espresso-1.jpg",
+    "/the-espresso-2.jpg",
+    "/the-espresso-3.jpg",
   ],
   "coco": [
-    "/The Coco.png",
-    "/coco2.JPG",
-    "/coco3.JPG",
-    "/coco4.JPG",
+    "/the-coco-4.jpg",
+    "/the-coco-1.jpg",
+    "/the-coco-2.jpg",
+    "/the-coco-3.jpg",
   ],
 };
 
 export default function ProductDetail() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const { addToCart } = useCart();
+  const { addToCart, currency, cartCount, openCart } = useCart();
   const [selectedImage, setSelectedImage] = useState(0);
   const [selectedSize, setSelectedSize] = useState<string | null>(null);
-  const [currency, setCurrency] = useState<CurrencyCode>("AED");
   const [isAdding, setIsAdding] = useState(false);
   const [showSizeChart, setShowSizeChart] = useState(false);
-  const galleryRef = useRef<HTMLDivElement>(null);
+  const [toast, setToast] = useState<ToastMessage | null>(null);
+
+  useEffect(() => {
+    if (!toast) return;
+    const dismissTimer = window.setTimeout(() => setToast(null), 2500);
+    return () => window.clearTimeout(dismissTimer);
+  }, [toast]);
+
+  const notify = useCallback((message: string, action?: "bag") => {
+    setToast({ id: Date.now(), message, action });
+  }, []);
 
   const product = useMemo(() => PRODUCTS.find((p) => p.id === id), [id]);
   const images = useMemo(() => GALLERY_IMAGES[id ?? ""] ?? [product?.image].filter(Boolean), [id, product?.image]);
   const price = product ? formatMoney(product.price, currency) : "";
+
+  // Size chart data - wire from size-chart.ts
+  const productChartData = useMemo(() => {
+    if (!product?.id) return { headers: [], rows: [] };
+    const chart = getSizeChart(product.id);
+    if (!chart) return { headers: [], rows: [] };
+    if (chart.length > 0 && "waist" in chart[0]) {
+      // Coco format
+      const rows = chart.map((row) => renderRow(row as CocoSizeChartRow));
+      return { headers: sizeChartHeaders.coco, rows };
+    }
+    // Standard format
+    const rows = chart.map((row) => renderRow(row as SizeChartRow));
+    return { headers: sizeChartHeaders.eclat, rows };
+  }, [product?.id]);
+  const productChartHeaders = useMemo(() => sizeChartHeaders[product?.id ?? ""] ?? [], [product?.id]);
+  const productChartRows = useMemo(() => productChartData?.rows ?? [], [productChartData]);
 
   useEffect(() => {
     if (!product) {
@@ -84,14 +109,22 @@ export default function ProductDetail() {
   const prevImage = () => setSelectedImage((i) => (i - 1 + images.length) % images.length);
 
   const handleAddToCart = () => {
-    if (!selectedSize) return;
+    if (!selectedSize) {
+      notify("Please select a size");
+      return;
+    }
     setIsAdding(true);
     addToCart(product, selectedSize);
+    notify(`Added to bag â€” ${product.name}`, "bag");
+    openCart();
     setTimeout(() => setIsAdding(false), 300);
   };
 
   const handleCheckout = () => {
-    if (!selectedSize) return;
+    if (!selectedSize) {
+      notify("Please select a size");
+      return;
+    }
     addToCart(product, selectedSize);
     setTimeout(() => navigate("/checkout"), 50);
   };
@@ -105,29 +138,50 @@ export default function ProductDetail() {
         Skip to content
       </a>
 
-      {/* PRELOADER */}
+      {/* PRELOADER â€” handled by LoadingScreen at App level, this is a fallback */}
       <div
         role="status"
         aria-live="polite"
         className="fixed inset-0 z-[120] flex flex-col items-center justify-center overflow-hidden bg-[#4A0E17] transition-opacity duration-500 ease-out opacity-0 pointer-events-none"
       >
         <div className="relative z-10 flex flex-col items-center text-center">
-          <span className="flex h-20 w-20 items-center justify-center rounded-full border border-[#4A0E17]/20 bg-[#FAF5EF]/10 text-[#FAF5EF] shadow-liquid">
-            <FlamingoMark className="h-11 w-11" />
-          </span>
-          <p className="mt-5 font-serif text-5xl italic tracking-[-0.05em] text-[#FAF5EF]">Sabr</p>
-          <p className="mt-2 text-[8px] font-bold uppercase tracking-[0.5em] text-[#FAF5EF]/60">By Simran</p>
+          {/* Logo removed - LoadingScreen handles this */}
         </div>
       </div>
+
+      {/* TOAST */}
+      {toast && (
+        <div
+          key={toast.id}
+          role="status"
+          aria-live="polite"
+          className="animate-toast-in fixed top-24 left-1/2 z-[100] -translate-x-1/2 flex items-center gap-3 rounded-full border border-[#4A0E17]/20 bg-[#4A0E17]/95 px-4 py-3 shadow-[0_18px_50px_-18px_rgba(74,59,66,0.5)] backdrop-blur-xl"
+        >
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#9EB79B]/70 text-[#FAF5EF]">
+            <SparkleIcon className="h-4 w-4" />
+          </span>
+          <p className="min-w-0 flex-1 text-[10px] font-medium leading-snug text-[#FAF5EF]/75">
+            {toast.message}
+          </p>
+          <button
+            type="button"
+            onClick={() => setToast(null)}
+            aria-label="Dismiss notification"
+            className="shrink-0 text-[#FAF5EF]/35 transition hover:text-[#FAF5EF]/75"
+          >
+            <CloseIcon className="h-3.5 w-3.5" />
+          </button>
+        </div>
+      )}
 
       {/* FLOATING NAVBAR */}
       <header className="fixed inset-x-0 z-50 px-3 top-3.5 sm:px-5 sm:top-5">
         <nav aria-label="Primary navigation" className="liquid-glass-nav relative z-50 mx-auto flex max-w-[1240px] items-center justify-between gap-3 rounded-full px-3 py-2.5 sm:px-5 lg:px-6">
           <span className="shrink-0 md:hidden">
-            <Wordmark size="sm" ariaLabel="Sabr by Simran — return to top" />
+            <Wordmark size="sm" ariaLabel="Sabr by Simran â€” return to top" />
           </span>
           <span className="hidden shrink-0 md:block">
-            <Wordmark size="md" ariaLabel="Sabr by Simran — return to top" />
+            <Wordmark size="md" ariaLabel="Sabr by Simran â€” return to top" />
           </span>
 
           <div className="hidden flex-1 items-center justify-center gap-8 md:flex lg:gap-11">
@@ -150,6 +204,24 @@ export default function ProductDetail() {
             >
               <ChevronLeft className="h-4 w-4" />
             </button>
+            {/* Cart button with badge */}
+            <button
+              type="button"
+              onClick={openCart}
+              aria-label="Open bag"
+              className="relative flex h-10 w-10 items-center justify-center rounded-full border border-[#FAF5EF]/12 bg-[#FAF5EF]/10 text-[#FAF5EF] transition hover:border-[#FAF5EF]/40 hover:bg-[#FAF5EF]/20 hover:text-[#FAF5EF]"
+            >
+              <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <circle cx="9" cy="21" r="1" />
+                <circle cx="20" cy="21" r="1" />
+                <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6" />
+              </svg>
+              {cartCount > 0 && (
+                <span className="absolute -top-1 -right-1 flex h-5 w-5 items-center justify-center rounded-full bg-[#E87272] text-[9px] font-bold text-[#FAF5EF]">
+                  {cartCount > 9 ? "9+" : cartCount}
+                </span>
+              )}
+            </button>
           </div>
         </nav>
       </header>
@@ -159,34 +231,45 @@ export default function ProductDetail() {
         <section aria-labelledby="product-title" className="relative pt-[100px] pb-16 sm:pt-[120px] sm:pb-20">
           <div className="mx-auto max-w-[1340px] px-5 sm:px-8 lg:px-10">
             <Reveal variant="fade" className="mb-8">
-              <a href="#collection" aria-label="Back to The Premiere" className="link-underline eyebrow flex items-center gap-2 text-[9px] text-[#FAF5EF]/55 transition-colors duration-300 hover:text-[#FAF5EF]">
+              <a
+                href="#collection"
+                aria-label="Back to The Premiere"
+                className="link-underline eyebrow flex items-center gap-2 text-[9px] text-[#FAF5EF]/55 transition-colors duration-300 hover:text-[#FAF5EF]"
+                onClick={(e) => {
+                  e.preventDefault();
+                  navigate("/", { state: { scrollToCollection: true } });
+                }}
+              >
                 <ChevronLeft className="h-3.5 w-3.5" />
                 Back to The Premiere
               </a>
             </Reveal>
 
-            <div className="grid gap-8 lg:grid-cols-[1.15fr_0.85fr] lg:items-start lg:gap-12 xl:gap-16">
-              {/* LEFT — GALLERY */}
+            <div className="grid gap-8 lg:grid-cols-[55%_45%] lg:items-start lg:gap-12 xl:gap-16">
+              {/* LEFT â€” GALLERY (55%) */}
               <Reveal variant="fade" className="relative">
-                <div className="relative aspect-[3/4] overflow-hidden rounded-[2rem] bg-[#E87272]">
-                  {/* Main image with red background for first image */}
+                <div className="relative aspect-[4/5] overflow-hidden rounded-xl">
+                  {/* Main image with red background for first image (except Eclat) */}
                   <div className="absolute inset-0 overflow-hidden">
+                    {product.id !== 'eclat' && selectedImage === 0 && (
+                      <div aria-hidden="true" className="absolute inset-0 bg-[#E87272] z-0" />
+                    )}
                     <img
                       src={images[selectedImage]}
                       alt={product.imageAlt}
-                      loading="eager"
-                      fetchPriority="high"
+                      loading={selectedImage === 0 ? "eager" : "lazy"}
+                      fetchPriority={selectedImage === 0 ? "high" : "auto"}
                       decoding="async"
                       width={product.imageWidth}
                       height={product.imageHeight}
-                      className="h-full w-full object-cover transition-opacity duration-500"
+                      className="h-full w-full object-cover relative z-10"
                     />
-                    {selectedImage === 0 && (
+                    {selectedImage === 0 && product.id === 'eclat' && (
                       <div aria-hidden="true" className="absolute inset-0 bg-[#E87272] mix-blend-multiply opacity-20" />
                     )}
                   </div>
 
-                  {/* Thumbnail strip — premium styling */}
+                  {/* Thumbnail strip â€” premium styling */}
                   <div className="absolute bottom-0 left-1/2 -translate-x-1/2 mb-6 flex gap-3">
                     {images.map((img, idx) => (
                       <button
@@ -206,7 +289,7 @@ export default function ProductDetail() {
                           alt=""
                           loading="lazy"
                           decoding="async"
-                          className="h-full w-full object-cover transition-transform duration-500 hover:scale-[1.03]"
+                          className="h-full w-full object-cover"
                         />
                         {idx === selectedImage && (
                           <span className="absolute inset-0 bg-gradient-to-t from-[#E87272]/30 via-transparent to-transparent pointer-events-none" />
@@ -215,7 +298,7 @@ export default function ProductDetail() {
                     ))}
                   </div>
 
-                  {/* Nav arrows — refined */}
+                  {/* Nav arrows â€” refined */}
                   {images.length > 1 && (
                     <>
                       <button
@@ -237,13 +320,13 @@ export default function ProductDetail() {
                     </>
                   )}
 
-                  {/* Counter — refined */}
+                  {/* Counter â€” refined */}
                   <span className="absolute right-5 top-5 z-10 px-3.5 py-1.5 text-[7px] font-bold uppercase tracking-[0.16em] text-[#FAF5EF]/90 backdrop-blur-sm bg-[#4A0E17]/80 border border-[#FAF5EF]/10 rounded-full">
                     {selectedImage + 1} / {images.length}
                   </span>
                 </div>
 
-                {/* Product meta badges — refined */}
+                {/* Product meta badges â€” refined */}
                 <div className="mt-5 flex flex-wrap items-center gap-2.5">
                   <span className="px-4 py-1.5 text-[7px] font-bold uppercase tracking-[0.14em] text-[#FAF5EF]/70 bg-[#FAF5EF]/10 border border-[#4A0E17]/20 rounded-full backdrop-blur-sm">
                     {product.category}
@@ -261,9 +344,9 @@ export default function ProductDetail() {
                 </div>
               </Reveal>
 
-              {/* RIGHT — DETAILS */}
+              {/* RIGHT â€” DETAILS (45%, sticky) */}
               <Reveal delay={120} variant="fade" className="relative">
-                <div className="relative">
+                <div className="relative lg:sticky lg:top-24 px-4 sm:px-0">
                   <div
                     aria-hidden="true"
                     className="pointer-events-none absolute -inset-2 rounded-[1.5rem] border border-white/40 bg-[#FAF5EF]/10 shadow-[0_22px_55px_-30px_rgba(74,59,66,0.5)] will-change-transform motion-reduce:animate-none"
@@ -271,28 +354,25 @@ export default function ProductDetail() {
                   <div className="relative overflow-hidden rounded-2xl border border-[#4A0E17]/20 bg-[#FAF5EF]/10 p-6 sm:p-8 shadow-[0_20px_50px_-25px_rgba(74,59,66,0.45)]">
                     <div className="relative flex items-start justify-between gap-3">
                       <div>
-                        <p className="eyebrow flex items-center gap-2 text-[8px] text-[#FAF5EF]/45">
-                          <DaisyIcon className="h-3.5 w-3.5" /> The Premiere · SS26
+                        <p className="eyebrow flex items-center gap-2 text-[8px] text-[#FAF5EF]/45 uppercase tracking-[0.2em]">
+                          {product.category}
                         </p>
-                        <h1 id="product-title" className="editorial-heading mt-2 text-[clamp(3rem,6vw,5rem)] leading-[0.9] tracking-tighter text-[#FAF5EF] font-serif">
+                        <h1 id="product-title" className="editorial-heading mt-2 text-[clamp(2.5rem,5vw,4rem)] leading-[0.9] tracking-tighter text-[#FAF5EF] font-serif">
                           {product.name}
                         </h1>
                       </div>
-                      <span className="shrink-0 rounded-full border border-[#9EB79B]/50 bg-[#9EB79B]/35 px-2.5 py-1 text-[7px] font-bold uppercase tracking-[0.12em] text-[#FAF5EF]/70">
-                        Nº {String(PRODUCTS.findIndex((p) => p.id === id) + 1).padStart(2, "0")}
-                      </span>
                     </div>
 
                     <div className="mt-5 flex flex-wrap items-baseline gap-x-4 gap-y-1">
                       <p className="text-4xl sm:text-5xl font-bold tracking-tighter text-[#FAF5EF] tabular-nums">{price}</p>
-                      <span className="text-[7px] font-semibold uppercase tracking-[0.14em] text-[#FAF5EF]/30 self-center">VAT included · Limited run</span>
+                      <span className="text-[7px] font-semibold uppercase tracking-[0.14em] text-[#FAF5EF]/30 self-center">VAT included Â· Limited run</span>
                     </div>
 
-                    <p className="mt-5 max-w-prose text-[13px] font-normal leading-[1.9] text-[#FAF5EF]/65">
+                    <p className="mt-4 text-[13px] font-normal leading-[1.9] text-[#FAF5EF]/65">
                       {product.description}
                     </p>
 
-                    {/* Size selector — premium pill buttons */}
+                    {/* Size selector â€” premium pill buttons */}
                     <div className="mt-8">
                       <div className="flex items-center justify-between gap-3 mb-4">
                         <p id="size-label" className="flex items-center gap-2 text-[9px] font-bold uppercase tracking-[0.14em] text-[#FAF5EF]/70">
@@ -341,13 +421,13 @@ export default function ProductDetail() {
 
                       <p className="mt-3 min-h-5 text-[9px] text-[#FAF5EF]/45" aria-live="polite">
                         {selectedSize
-                          ? `Size ${selectedSize} selected — ready for your edit.`
+                          ? `Size ${selectedSize} selected â€” ready for your edit.`
                           : "Choose a size to continue."}
                       </p>
                     </div>
 
                     {/* Size chart modal */}
-                    {showSizeChart && (
+                    {showSizeChart && productIdsWithCharts.includes(product.id) && (
                       <div
                         id="size-chart"
                         role="dialog"
@@ -365,29 +445,27 @@ export default function ProductDetail() {
                             <CloseIcon className="h-4 w-4" />
                           </button>
                           <h2 id="size-chart-title" className="editorial-heading text-[1.5rem] leading-tight text-[#FAF5EF]">
-                            Size Guide
+                            THE {product.name.toUpperCase()} — SIZE GUIDE
                           </h2>
                           <p className="mt-3 text-[11px] leading-[1.7] text-[#FAF5EF]/65">
-                            Our pieces are designed to fit true to size. For a more relaxed fit, we recommend
-                            sizing up. All measurements are in centimeters and refer to body measurements,
-                            not garment dimensions.
+                            {SIZE_CHART_NOTE}
                           </p>
                           <table className="mt-5 w-full text-[11px] text-[#FAF5EF]/70" role="table">
                             <thead>
                               <tr className="border-b border-[#4A0E17]/20">
-                                <th className="text-left pb-2 font-semibold uppercase tracking-[0.08em] text-[#FAF5EF]/50">Size</th>
-                                <th className="text-right pb-2 font-semibold uppercase tracking-[0.08em] text-[#FAF5EF]/50">Bust</th>
-                                <th className="text-right pb-2 font-semibold uppercase tracking-[0.08em] text-[#FAF5EF]/50">Waist</th>
-                                <th className="text-right pb-2 font-semibold uppercase tracking-[0.08em] text-[#FAF5EF]/50">Hip</th>
+                                {productChartHeaders.map((h) => (
+                                  <th key={h} className="text-left pb-2 font-semibold uppercase tracking-[0.08em] text-[#FAF5EF]/50">{h}</th>
+                                ))}
                               </tr>
                             </thead>
                             <tbody>
-                              {["S", "M", "L", "XL"].map((sz, i) => (
-                                <tr key={sz} className={`border-b border-[#4A0E17]/10 ${selectedSize === sz ? "bg-[#E87272]/10" : ""}`}>
-                                  <td className="py-2 font-bold">{sz}</td>
-                                  <td className="py-2 text-right">{82 + i * 4}</td>
-                                  <td className="py-2 text-right">{64 + i * 4}</td>
-                                  <td className="py-2 text-right">{90 + i * 4}</td>
+                              {productChartRows.map((row, i) => (
+                                <tr key={i} className={`border-b border-[#4A0E17]/10 ${selectedSize === row[0] ? "bg-[#E87272]/10" : ""}`}>
+                                  {row.map((cell, j) => (
+                                    <td key={j} className={j === 0 ? "py-2 font-bold text-left" : "py-2 text-right"}>
+                                      {cell}
+                                    </td>
+                                  ))}
                                 </tr>
                               ))}
                             </tbody>
@@ -397,14 +475,14 @@ export default function ProductDetail() {
                       </div>
                     )}
 
-                    {/* Action buttons — perfectly aligned, equal height, elegant glow */}
-                    <div className="mt-10 grid grid-cols-2 gap-4">
+                    {/* Action buttons â€” perfectly aligned, equal height, elegant glow */}
+                    <div className="mt-10 flex flex-col sm:flex-row gap-3 w-full">
                       <button
                         type="button"
                         onClick={handleAddToCart}
                         disabled={!selectedSize || isAdding}
                         aria-label={selectedSize ? `Add ${product.name}, size ${selectedSize}, to cart` : `Select a size before adding ${product.name} to cart`}
-                        className={`relative flex h-14 items-center justify-center gap-2 rounded-xl py-4 text-[10px] font-bold uppercase tracking-[0.14em] transition-all duration-300 ${
+                        className={`flex-1 min-h-[52px] flex items-center justify-center gap-2 rounded-xl text-[10px] font-bold uppercase tracking-[0.14em] transition-all duration-300 ${
                           selectedSize
                             ? "bg-gradient-to-r from-[#E87272] via-[#c85454] to-[#b04545] text-[#FAF5EF] shadow-[0_4px_16px_-4px_rgba(232,114,114,0.5),_inset_0_1px_0_rgba(255,255,255,0.1)] hover:scale-[1.01] hover:shadow-[0_8px_24px_-6px_rgba(232,114,114,0.7)] active:scale-[0.99] disabled:opacity-50 disabled:hover:scale-100"
                             : "cursor-not-allowed border border-[#4A0E17]/15 bg-white/5 text-[#FAF5EF]/40"
@@ -413,12 +491,12 @@ export default function ProductDetail() {
                         {isAdding ? (
                           <>
                             <span className="h-4 w-4 animate-spin rounded-full border-2 border-[#FAF5EF]/30 border-t-[#FAF5EF]" />
-                            Adding…
+                            Addingâ€¦
                           </>
                         ) : (
                           <>
                             <BagIcon className="h-4 w-4" />
-                            Add to Cart
+                            Add to Bag
                           </>
                         )}
                       </button>
@@ -427,21 +505,20 @@ export default function ProductDetail() {
                         onClick={handleCheckout}
                         disabled={!selectedSize}
                         aria-label={selectedSize ? `Checkout with ${product.name}, size ${selectedSize}` : `Select a size before checkout`}
-                        className={`group relative flex h-14 items-center justify-center gap-2 rounded-full bg-white px-6 py-3 text-sm font-bold tracking-wide text-black shadow-[0_4px_16px_-4px_rgba(255,255,255,0.4),_inset_0_1px_0_rgba(255,255,255,0.2)] transition-all duration-300 hover:scale-[1.01] hover:shadow-[0_8px_24px_-6px_rgba(255,255,255,0.6),_inset_0_1px_0_rgba(255,255,255,0.3)] w-full ${
+                        className={`group flex-1 min-h-[52px] flex items-center justify-center gap-2 rounded-xl bg-white px-6 py-3 text-sm font-bold tracking-wide text-black shadow-[0_4px_16px_-4px_rgba(255,255,255,0.4),_inset_0_1px_0_rgba(255,255,255,0.2)] transition-all duration-300 hover:scale-[1.01] hover:shadow-[0_8px_24px_-6px_rgba(255,255,255,0.6),_inset_0_1px_0_rgba(255,255,255,0.3)] ${
                           selectedSize ? "" : "opacity-40 cursor-not-allowed pointer-events-none"
                         }`}
                       >
-                        Checkout
-                        <ArrowUpRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" />
+                        Order Now
+                        <ArrowUpRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" aria-hidden="true" />
                       </button>
                     </div>
 
-                    {/* Trust signals — elegant horizontal alignment with subtle icons */}
+                    {/* Trust signals â€” elegant horizontal alignment with subtle icons */}
                     <div className="relative mt-8 flex flex-wrap items-center justify-center gap-x-10 gap-y-4 border-t border-[#4A0E17]/15 pt-6">
                       {[
-                        { icon: TruckIcon, label: "Complimentary delivery" },
-                        { icon: ShieldIcon, label: "14-day considered returns" },
-                        { icon: LockIcon, label: "Private & protected" },
+                        { icon: TruckIcon, label: "Free UAE delivery" },
+                        { icon: ShieldIcon, label: "7-day returns" },
                       ].map(({ icon: TrustIcon, label }) => (
                         <span key={label} className="flex items-center gap-1.5 text-[7px] font-bold uppercase tracking-[0.14em] text-[#FAF5EF]/45">
                           <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#9EB79B]/30 text-[#9EB79B]">
@@ -453,32 +530,10 @@ export default function ProductDetail() {
                     </div>
 
                     <p className="mt-5 flex items-center justify-center gap-1.5 text-center text-[8px] text-[#FAF5EF]/40">
-                      <LockIcon className="h-3 w-3" /> Secure checkout · Pay with Apple Pay, card or COD
+                      <LockIcon className="h-3 w-3" /> Secure checkout Â· Pay with Apple Pay, card or COD
                     </p>
 
-                    {/* Stylist help */}
-                    <div className="relative mt-6 rounded-xl border border-white/40 bg-[#FAF5EF]/10 px-4 py-3.5">
-                      <div className="flex items-center justify-between gap-3">
-                        <div className="flex min-w-0 items-start gap-2.5">
-                          <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[#4A0E17]/10 bg-[#FAF5EF]/10 text-[#FAF5EF]">
-                            <FlamingoMark className="h-4.5 w-4.5" />
-                          </span>
-                          <div className="min-w-0">
-                            <p className="text-[9px] font-bold uppercase tracking-[0.12em] text-[#FAF5EF]/70">Prefer a personal touch?</p>
-                            <p className="mt-1 text-[9px] leading-[1.65] text-[#FAF5EF]/50">Our Dubai stylists can size, gift-wrap and arrange your delivery personally.</p>
-                          </div>
-                        </div>
-                        <a
-                          href="mailto:hello@sabarbysimran.ae?subject=Checkout%20assistance"
-                          aria-label="Email a Sabar stylist for checkout assistance"
-                          className="group/stylist inline-flex shrink-0 items-center gap-1 text-[8px] font-bold uppercase tracking-[0.12em] text-[#FAF5EF]/70 transition hover:text-[#FAF5EF]"
-                        >
-                          <span className="link-underline">Ask a stylist</span>
-                          <ArrowUpRight className="h-3 w-3 transition-colors duration-300 group-hover/stylist:-translate-y-0.5 group-hover/stylist:translate-x-0.5" />
-                        </a>
-                      </div>
                     </div>
-                  </div>
                 </div>
               </Reveal>
             </div>
@@ -491,15 +546,18 @@ export default function ProductDetail() {
         <Reveal className="relative mx-auto max-w-[1240px] px-5 sm:px-8 lg:px-10" threshold={0.05}>
           <div className="grid gap-10 border-t border-[#4A0E17]/20 pb-12 pt-12 sm:grid-cols-2 lg:grid-cols-[1.35fr_0.75fr_0.75fr_0.75fr] lg:gap-12">
             <div>
-              <Wordmark size="md" href="/" ariaLabel="Sabr by Simran — back to top" />
+              {/* Logo removed - only logo.jpeg is used via Wordmark component which renders it */}
               <p className="mt-5 max-w-[29ch] text-[12px] font-normal leading-[1.8] text-[#FAF5EF]/70">
                 Quietly luxurious pieces for the woman writing her own story. Designed and hand-finished
-                in Dubai, under the Daisy Dreams sky.
+                in Dubai.
               </p>
               <div className="mt-5 space-y-2">
-                <a href="mailto:hello@sabarbysimran.ae" aria-label="Email the Sabar atelier" className="flex items-center gap-2 text-[11px] font-medium text-[#FAF5EF]/65 transition hover:text-[#FAF5EF]">
-                  <MapPinIcon className="h-3.5 w-3.5" /> Dubai Design District, UAE
+                <a href="mailto:sabrbysimran@gmail.com" aria-label="Email the Sabar atelier" className="flex items-center gap-2 text-[11px] font-medium text-[#FAF5EF]/65 transition hover:text-[#FAF5EF]">
+                  <MailIcon className="h-3.5 w-3.5" /> sabrbysimran@gmail.com
                 </a>
+                <p className="flex items-center gap-2 text-[11px] font-medium text-[#FAF5EF]/65">
+                  <MapPinIcon className="h-3.5 w-3.5" /> Dubai, UAE
+                </p>
               </div>
               <ul className="mt-5 flex items-center gap-2" aria-label="Social media">
                 {[
@@ -519,8 +577,8 @@ export default function ProductDetail() {
             <nav aria-label="Customer Care">
               <h3 className="text-[8px] font-bold uppercase tracking-[0.22em] text-[#FAF5EF]/50">Customer Care</h3>
               <ul className="mt-4 space-y-2.5">
-                <li><a href="mailto:hello@sabarbysimran.ae" className="link-underline text-[11px] font-medium text-[#FAF5EF]/65 transition-colors duration-300 hover:text-[#FAF5EF]">Contact the atelier</a></li>
-                <li><a href="mailto:hello@sabarbysimran.ae?subject=Private%20fitting" className="link-underline text-[11px] font-medium text-[#FAF5EF]/65 transition-colors duration-300 hover:text-[#FAF5EF]">Book a private fitting</a></li>
+                <li><a href="mailto:sabrbysimran@gmail.com" className="link-underline text-[11px] font-medium text-[#FAF5EF]/65 transition-colors duration-300 hover:text-[#FAF5EF]">Contact the atelier</a></li>
+                <li><a href="mailto:sabrbysimran@gmail.com?subject=Private%20fitting" className="link-underline text-[11px] font-medium text-[#FAF5EF]/65 transition-colors duration-300 hover:text-[#FAF5EF]">Book a private fitting</a></li>
                 <li><a href="#collection" className="link-underline text-[11px] font-medium text-[#FAF5EF]/65 transition-colors duration-300 hover:text-[#FAF5EF]">The Premiere</a></li>
               </ul>
             </nav>
@@ -537,20 +595,25 @@ export default function ProductDetail() {
             <nav aria-label="Order Tracking">
               <h3 className="text-[8px] font-bold uppercase tracking-[0.22em] text-[#FAF5EF]/50">Order Tracking</h3>
               <ul className="mt-4 space-y-2.5">
-                <li><a href="mailto:hello@sabarbysimran.ae?subject=Order%20tracking" className="link-underline text-[11px] font-medium text-[#FAF5EF]/65 transition-colors duration-300 hover:text-[#FAF5EF]">Track your order</a></li>
-                <li><a href="mailto:hello@sabarbysimran.ae?subject=Return" className="link-underline text-[11px] font-medium text-[#FAF5EF]/65 transition-colors duration-300 hover:text-[#FAF5EF]">Start a return</a></li>
+                <li><a href="mailto:sabrbysimran@gmail.com?subject=Order%20tracking" className="link-underline text-[11px] font-medium text-[#FAF5EF]/65 transition-colors duration-300 hover:text-[#FAF5EF]">Track your order</a></li>
+                <li><a href="mailto:sabrbysimran@gmail.com?subject=Return" className="link-underline text-[11px] font-medium text-[#FAF5EF]/65 transition-colors duration-300 hover:text-[#FAF5EF]">Start a return</a></li>
                 <li><a href="#checkout" className="link-underline text-[11px] font-medium text-[#FAF5EF]/65 transition-colors duration-300 hover:text-[#FAF5EF]">Payment security</a></li>
               </ul>
             </nav>
           </div>
 
           <div className="flex flex-col gap-4 border-t border-[#4A0E17]/20 py-6 sm:flex-row sm:items-center sm:justify-between">
-            <p className="text-[9px] font-semibold uppercase tracking-[0.12em] text-[#FAF5EF]/55">© 2026 Sabr by Simran. All rights reserved.</p>
+            <div className="flex items-center gap-2">
+              <img src="/logo-new.png" alt="" aria-hidden="true" className="h-10 w-auto object-contain" draggable={false} />
+              <span className="text-[9px] font-semibold uppercase tracking-[0.12em] text-[#FAF5EF]/55">
+                Â© 2026
+              </span>
+            </div>
             <div className="flex flex-wrap items-center gap-3 text-[8px] font-semibold uppercase tracking-[0.14em] text-[#FAF5EF]/50">
               <span className="flex items-center gap-1.5"><FlamingoMark className="h-4 w-4" /> Dubai, UAE</span>
-              <span aria-hidden="true">·</span>
+              <span aria-hidden="true">Â·</span>
               <span>Prices in {currency}</span>
-              <span aria-hidden="true">·</span>
+              <span aria-hidden="true">Â·</span>
               <a href="/" aria-label="Back to top" className="inline-flex items-center gap-1 text-[#FAF5EF]/60 transition hover:text-[#FAF5EF]">Back to top <ArrowUpRight className="h-3 w-3 -rotate-45" /></a>
             </div>
           </div>
@@ -559,3 +622,4 @@ export default function ProductDetail() {
     </div>
   );
 }
+

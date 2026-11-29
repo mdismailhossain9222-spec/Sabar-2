@@ -1,15 +1,17 @@
 import { NextResponse } from "next/server";
-import { fetchOrders, fetchProducts, fetchCustomers } from "@/lib/supabase-data";
+import { fetchOrders, fetchProducts, fetchCustomers, computeRevenueChartData } from "@/lib/supabase-data-server";
 import {
   INITIAL_PRODUCTS,
-  INITIAL_ORDERS,
-  INITIAL_CUSTOMERS,
-  REVENUE_CHART_DATA,
   EMIRATE_DISTRIBUTION_BASE,
 } from "@/lib/seed-data";
-import { updateOrderStatus } from "@/lib/supabase-data";
+import { updateOrderStatus } from "@/lib/supabase-data-server";
+import { requireSession } from "@/lib/require-session";
 
-export async function GET() {
+export async function GET(request: Request) {
+  // Verify session
+  const authError = await requireSession();
+  if (authError) return authError;
+
   try {
     const [products, orders, customers] = await Promise.all([
       fetchProducts(),
@@ -17,16 +19,18 @@ export async function GET() {
       fetchCustomers(),
     ]);
 
+    const revenueChartData = computeRevenueChartData(orders);
+
     return NextResponse.json({
-      products: products.length ? products : INITIAL_PRODUCTS,
-      orders: orders.length ? orders : INITIAL_ORDERS,
-      customers: customers.length ? customers : INITIAL_CUSTOMERS,
+      products,
+      orders,
+      customers,
       settings: {
         id: 1,
         maisonName: "Sabr By Simran",
         creativeDirector: "Simran Kaur",
         atelierLocation: "Villa 14, Al Wasl Road, Jumeirah 1, Dubai, UAE",
-        conciergeEmail: "prive@sabrbysimran.ae",
+        conciergeEmail: "sabrbysimran@gmail.com",
         conciergePhone: "+971 4 589 2400",
         currency: "AED",
         complimentaryChauffeurThreshold: 3000,
@@ -35,21 +39,28 @@ export async function GET() {
         enableWhatsAppConcierge: true,
         enableBespokeMeasurements: true,
       },
-      revenueChartData: REVENUE_CHART_DATA,
+      revenueChartData,
       emirateBase: EMIRATE_DISTRIBUTION_BASE,
     });
   } catch (error) {
     console.error("Error in GET /api/dashboard:", error);
+    // Fallback with empty revenue data instead of hardcoded fake data
+    const emptyRevenueData = {
+      "7D": [{ label: "Mon", revenue: 0, orders: 0, aov: 0 }],
+      "30D": [{ label: "W1", revenue: 0, orders: 0, aov: 0 }],
+      "90D": [{ label: "Month 1", revenue: 0, orders: 0, aov: 0 }],
+      "12M": [{ label: "Jan", revenue: 0, orders: 0, aov: 0 }],
+    };
     return NextResponse.json({
       products: INITIAL_PRODUCTS,
-      orders: INITIAL_ORDERS,
-      customers: INITIAL_CUSTOMERS,
+      orders: [],
+      customers: [],
       settings: {
         id: 1,
         maisonName: "Sabr By Simran",
         creativeDirector: "Simran Kaur",
         atelierLocation: "Villa 14, Al Wasl Road, Jumeirah 1, Dubai, UAE",
-        conciergeEmail: "prive@sabrbysimran.ae",
+        conciergeEmail: "sabrbysimran@gmail.com",
         conciergePhone: "+971 4 589 2400",
         currency: "AED",
         complimentaryChauffeurThreshold: 3000,
@@ -58,13 +69,17 @@ export async function GET() {
         enableWhatsAppConcierge: true,
         enableBespokeMeasurements: true,
       },
-      revenueChartData: REVENUE_CHART_DATA,
+      revenueChartData: emptyRevenueData,
       emirateBase: EMIRATE_DISTRIBUTION_BASE,
-    });
+    }, { status: 500 });
   }
 }
 
 export async function PATCH(req: Request) {
+  // Verify session
+  const authError = await requireSession();
+  if (authError) return authError;
+
   try {
     const body = await req.json();
     const { id, status, notes, courierService } = body;

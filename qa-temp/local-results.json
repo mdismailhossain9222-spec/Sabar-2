@@ -1,0 +1,57 @@
+{
+  "mobile": {
+    "viewport": "390x844",
+    "pageErrors": [],
+    "consoleErrors": [],
+    "videoCount": 1,
+    "videoSrc": "/videos/3-browser.mp4",
+    "videoPaused": false,
+    "cartButtonCount": 1,
+    "cardOverlayTextCount": 0,
+    "cardDescriptionLineCount": 0,
+    "cardHasMetaRow": false,
+    "cardVisibleTexts": [
+      "TheBlackSwanAED 1,000Order Now"
+    ],
+    "docHeightPx": 5115,
+    "screenshotPath": "D:\\Desktop\\Sabr\\2\\qa-temp\\local\\card-cleanup-mobile.png"
+  },
+  "desktop": {
+    "viewport": "1440x900",
+    "pageErrors": [],
+    "consoleErrors": [],
+    "videoCount": 1,
+    "videoSrc": "/videos/3-browser.mp4",
+    "videoPaused": false,
+    "cartButtonCount": 1,
+    "cardOverlayTextCount": 0,
+    "cardDescriptionLineCount": 0,
+    "cardHasMetaRow": false,
+    "cardVisibleTexts": [
+      "TheBlackSwanAED 1,000Order Now"
+    ],
+    "docHeightPx": 2712,
+    "screenshotPath": "D:\\Desktop\\Sabr\\2\\qa-temp\\local\\card-cleanup-desktop.png"
+  },
+  "productDetail": {
+    "pageErrors": [],
+    "consoleErrors": [],
+    "productDescriptionText": ""
+  },
+  "clickFlow": {
+    "pageErrors": [],
+    "consoleErrors": [],
+    "productUrl": "http://localhost:4173/product/black-swan",
+    "productDescriptionText": "The coat is crafted from a richly textured tweed fabric, woven with black, white and subtle lilac hues. It features dramatic black feather cuffs that add volume to the movement, complemented by a gold-toned brooch for an elegant, statement finish.",
+    "sizeAriaPressed": "true",
+    "drawerVisibleAfterOpen": true,
+    "urlAfterAdd": "http://localhost:4173/product/black-swan",
+    "checkoutUrl1": "http://localhost:4173/checkout",
+    "checkoutUrl2": "http://localhost:4173/checkout",
+    "drawerOpen": false,
+    "checkoutPageErrors": [],
+    "checkoutConsoleErrors": [],
+    "formFieldsCount": 0,
+    "formFields": []
+  }
+}

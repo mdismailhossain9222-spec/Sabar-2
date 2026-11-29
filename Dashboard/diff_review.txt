@@ -1,0 +1,2164 @@
+diff --git a/Dashboard/package-lock.json b/Dashboard/package-lock.json
+index d7ed352..fcb6d74 100644
+--- a/Dashboard/package-lock.json
++++ b/Dashboard/package-lock.json
+@@ -6,6 +6,7 @@
+     "": {
+       "name": "sabarbysimran-dashboard",
+       "dependencies": {
++        "@supabase/ssr": "^0.5.0",
+         "@supabase/supabase-js": "^2.119.2",
+         "framer-motion": "^14.14.0",
+         "lucide-react": "^1.77.0",
+@@ -1470,6 +1471,19 @@
+       "integrity": "sha512-oJFu94HQb+KVduSUQL7wnpmqnfmLsOA/nAh6b6EH0wCEoK0/mPeXU6c3wKDV83MkOuHPRHtSXKKU99IBazS/2w==",
+       "license": "0BSD"
+     },
++    "node_modules/@supabase/ssr": {
++      "version": "0.5.2",
++      "resolved": "https://registry.npmjs.org/@supabase/ssr/-/ssr-0.5.2.tgz",
++      "integrity": "sha512-n3plRhr2Bs8Xun1o4S3k1CDv17iH5QY9YcoEvXX3bxV1/5XSasA0mNXYycFmADIdtdE6BG9MRjP5CGIs8qxC8A==",
++      "license": "MIT",
++      "dependencies": {
++        "@types/cookie": "^0.6.0",
++        "cookie": "^0.7.0"
++      },
++      "peerDependencies": {
++        "@supabase/supabase-js": "^2.43.4"
++      }
++    },
+     "node_modules/@supabase/storage-js": {
+       "version": "2.119.2",
+       "resolved": "https://registry.npmjs.org/@supabase/storage-js/-/storage-js-2.119.2.tgz",
+@@ -1805,6 +1819,12 @@
+         "tailwindcss": "4.1.17"
+       }
+     },
++    "node_modules/@types/cookie": {
++      "version": "0.6.0",
++      "resolved": "https://registry.npmjs.org/@types/cookie/-/cookie-0.6.0.tgz",
++      "integrity": "sha512-4Kh9a6B2bQciAhf7FSuMRRkUWecJgJu9nPnx3yzpsfXX/c50REIqpHY4C82bXP90qrLtXtkDxTZosYO3UpOwlA==",
++      "license": "MIT"
++    },
+     "node_modules/@types/d3-array": {
+       "version": "3.2.2",
+       "resolved": "https://registry.npmjs.org/@types/d3-array/-/d3-array-3.2.2.tgz",
+@@ -3060,6 +3080,15 @@
+       "dev": true,
+       "license": "MIT"
+     },
++    "node_modules/cookie": {
++      "version": "0.7.2",
++      "resolved": "https://registry.npmjs.org/cookie/-/cookie-0.7.2.tgz",
++      "integrity": "sha512-yki5XnKuf750l50uGTllt6kKILY4nQ1eNIQatoXEByZ5dWgnKqbnqmTrBE5B4N7lrMJKQ2ytWMiTO2o0v6Ew/w==",
++      "license": "MIT",
++      "engines": {
++        "node": ">= 0.6"
++      }
++    },
+     "node_modules/cross-spawn": {
+       "version": "7.0.6",
+       "resolved": "https://registry.npmjs.org/cross-spawn/-/cross-spawn-7.0.6.tgz",
+diff --git a/Dashboard/package.json b/Dashboard/package.json
+index f8314ac..c0f185e 100644
+--- a/Dashboard/package.json
++++ b/Dashboard/package.json
+@@ -9,6 +9,7 @@
+     "typecheck": "tsc --noEmit"
+   },
+   "dependencies": {
++    "@supabase/ssr": "^0.5.0",
+     "@supabase/supabase-js": "^2.119.2",
+     "framer-motion": "^14.14.0",
+     "lucide-react": "^1.77.0",
+@@ -28,4 +29,4 @@
+     "tailwindcss": "4.1.17",
+     "typescript": "5.9.3"
+   }
+-}
+\ No newline at end of file
++}
+diff --git a/Dashboard/src/app/api/auth/login/route.ts b/Dashboard/src/app/api/auth/login/route.ts
+new file mode 100644
+index 0000000..dc8a137
+--- /dev/null
++++ b/Dashboard/src/app/api/auth/login/route.ts
+@@ -0,0 +1,31 @@
++import { NextRequest, NextResponse } from "next/server";
++
++const ALLOWED_EMAIL = "mdismailhossain9222@gmail.com";
++
++export async function POST(request: NextRequest) {
++  try {
++    const body = await request.json();
++    const { email } = body;
++
++    if (email?.toLowerCase() === ALLOWED_EMAIL.toLowerCase()) {
++      const response = NextResponse.json({ success: true });
++      response.cookies.set("session_token", "admin", {
++        httpOnly: true,
++        secure: process.env.NODE_ENV === "production",
++        sameSite: "lax",
++        maxAge: 3600,
++      });
++      return response;
++    }
++
++    return NextResponse.json(
++      { error: "Unauthorized" },
++      { status: 401 }
++    );
++  } catch {
++    return NextResponse.json(
++      { error: "Internal server error" },
++      { status: 500 }
++    );
++  }
++}
+diff --git a/Dashboard/src/app/api/auth/logout/route.ts b/Dashboard/src/app/api/auth/logout/route.ts
+new file mode 100644
+index 0000000..58c7244
+--- /dev/null
++++ b/Dashboard/src/app/api/auth/logout/route.ts
+@@ -0,0 +1,29 @@
++import { createServerClient, type CookieOptions } from "@supabase/ssr";
++import { NextResponse, type NextRequest } from "next/server";
++
++export async function POST(request: NextRequest) {
++  const supabaseUrl = "https://ikakqivnebvhqcxpwoc.supabase.co";
++  const supabaseAnonKey = "sb_publishable_f9mI6FgCyJD6z-5r7_2p6w_S84TtSaN";
++
++  if (!supabaseUrl || !supabaseAnonKey || supabaseUrl.includes("placeholder")) {
++    return NextResponse.json({ error: "Auth not configured" }, { status: 500 });
++  }
++
++  const supabase = createServerClient(supabaseUrl, supabaseAnonKey, {
++    cookies: {
++      get(name: string) {
++        return request.cookies.get(name)?.value;
++      },
++      set(name: string, value: string, options: CookieOptions) {
++        // Not needed for logout
++      },
++      remove(name: string, options: CookieOptions) {
++        // Not needed for logout
++      },
++    },
++  });
++
++  await supabase.auth.signOut();
++
++  return NextResponse.json({ success: true });
++}
+\ No newline at end of file
+diff --git a/Dashboard/src/app/login/page.tsx b/Dashboard/src/app/login/page.tsx
+new file mode 100644
+index 0000000..697939e
+--- /dev/null
++++ b/Dashboard/src/app/login/page.tsx
+@@ -0,0 +1,56 @@
++"use client";
++
++import { LoginForm } from "@/components/auth/LoginForm";
++import { useRouter } from "next/navigation";
++import { useEffect, useState } from "react";
++import { getSession } from "@/lib/auth/supabase-auth";
++
++export default function LoginPage() {
++  const router = useRouter();
++  const [checkingAuth, setCheckingAuth] = useState(true);
++
++  useEffect(() => {
++    checkExistingSession();
++  }, []);
++
++  const checkExistingSession = async () => {
++    const session = await getSession();
++    if (session?.user) {
++      router.push("/");
++    } else {
++      setCheckingAuth(false);
++    }
++  };
++
++  const handleLoginSuccess = () => {
++    router.push("/");
++  };
++
++  if (checkingAuth) {
++    return (
++      <div className="min-h-screen flex items-center justify-center bg-[#1A0A0C] text-[#FAF5EF]">
++        <div className="flex items-center gap-3 text-[#E87272]">
++          <svg className="animate-spin h-8 w-8" viewBox="0 0 24 24">
++            <circle
++              className="opacity-25"
++              cx="12"
++              cy="12"
++              r="10"
++              stroke="currentColor"
++              strokeWidth="4"
++              fill="none"
++            />
++            <path
++              className="opacity-75"
++              fill="currentColor"
++              d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
++            />
++          </svg>
++          <span>Checking session...</span>
++        </div>
++      </div>
++    );
++  }
++
++  return <LoginForm onLoginSuccess={handleLoginSuccess} />;
++}
+\ No newline at end of file
+diff --git a/Dashboard/src/app/page.tsx b/Dashboard/src/app/page.tsx
+index 52e5348..c7ad6fe 100644
+--- a/Dashboard/src/app/page.tsx
++++ b/Dashboard/src/app/page.tsx
+@@ -145,9 +145,6 @@ export default function SabrAdminDashboardPage() {
+   // Slide-over Order Details Drawer State
+   const [selectedOrder, setSelectedOrder] = useState<DashboardOrder | null>(null);
+ 
+-  // Add New Product Modal State
+-  const [showNewProductModal, setShowNewProductModal] = useState(false);
+-
+   // Luxury Toast Notification
+   const [toastMessage, setToastMessage] = useState<string | null>(null);
+ 
+@@ -249,34 +246,6 @@ export default function SabrAdminDashboardPage() {
+     }
+   };
+ 
+-  // Create New Product
+-  const handleCreateProduct = async (payload: {
+-    name: string;
+-    collection: string;
+-    category: string;
+-    price: number;
+-    stock: number;
+-    image: string;
+-    fabric: string;
+-    sizes: string[];
+-    description: string;
+-  }) => {
+-    try {
+-      const res = await fetch("/api/products", {
+-        method: "POST",
+-        headers: { "Content-Type": "application/json" },
+-        body: JSON.stringify(payload),
+-      });
+-      if (res.ok) {
+-        const { product } = await res.json();
+-        setProducts((prev) => [product, ...prev]);
+-        triggerToast(`"${product.name}" curated into Lookbook`);
+-      }
+-    } catch (err) {
+-      console.error("Failed to create product:", err);
+-    }
+-  };
+-
+   // Update Product Stock
+   const handleUpdateStock = async (productId: number, newStock: number) => {
+     const newStatus =
+@@ -382,7 +351,6 @@ export default function SabrAdminDashboardPage() {
+         lowStockCount={lowStockCount}
+         mobileOpen={mobileMenuOpen}
+         onCloseMobile={() => setMobileMenuOpen(false)}
+-        onOpenNewProductModal={() => setShowNewProductModal(true)}
+         realtimeConnected={realtimeConnected}
+       />
+ 
+@@ -411,10 +379,6 @@ export default function SabrAdminDashboardPage() {
+                 emirateBase={EMIRATE_DISTRIBUTION_BASE}
+                 onSelectOrder={(order) => setSelectedOrder(order)}
+                 onNavigateTab={(tab) => setActiveTab(tab)}
+-                onOpenNewProductModal={() => {
+-                  setActiveTab("products");
+-                  setShowNewProductModal(true);
+-                }}
+               />
+             )}
+ 
+@@ -432,10 +396,6 @@ export default function SabrAdminDashboardPage() {
+               <ProductsTab
+                 key="products"
+                 products={products}
+-                showAddModal={showNewProductModal}
+-                onOpenAddModal={() => setShowNewProductModal(true)}
+-                onCloseAddModal={() => setShowNewProductModal(false)}
+-                onCreateProduct={handleCreateProduct}
+                 onUpdateStock={handleUpdateStock}
+                 onDeleteProduct={handleDeleteProduct}
+               />
+diff --git a/Dashboard/src/components/auth/LoginForm.tsx b/Dashboard/src/components/auth/LoginForm.tsx
+new file mode 100644
+index 0000000..35d96b5
+--- /dev/null
++++ b/Dashboard/src/components/auth/LoginForm.tsx
+@@ -0,0 +1,126 @@
++"use client";
++
++import React, { useState } from "react";
++import { motion } from "framer-motion";
++import { Mail, ArrowRight } from "lucide-react";
++
++interface LoginFormProps {
++  onLoginSuccess: () => void;
++}
++
++export function LoginForm({ onLoginSuccess }: LoginFormProps) {
++  const [email, setEmail] = useState("");
++  const [isLoading, setIsLoading] = useState(false);
++  const [error, setError] = useState<string | null>(null);
++
++  const handleSubmit = async (e: React.FormEvent) => {
++    e.preventDefault();
++    setError(null);
++
++    if (!email.trim()) {
++      setError("Please enter your email");
++      return;
++    }
++
++    setIsLoading(true);
++
++    // Simple auth check for demo - no Supabase, just verify email
++    if (email.toLowerCase() === "mdismailhossain9222@gmail.com") {
++      // Set auth cookies directly for session management
++      document.cookie = "session_token=admin; path=/; max-age=3600";
++      document.cookie = "user_email=" + encodeURIComponent(email) + "; path=/; max-age=3600";
++      onLoginSuccess();
++    } else {
++      setError("Access denied. Email not authorized.");
++      setIsLoading(false);
++    }
++  };
++
++  return (
++    <div className="min-h-screen flex items-center justify-center bg-[#1A0A0C] text-[#FAF5EF] px-4 py-12">
++      <motion.div
++        initial={{ opacity: 0, scale: 0.96, y: 20 }}
++        animate={{ opacity: 1, scale: 1, y: 0 }}
++        transition={{ type: "spring", damping: 26, stiffness: 200 }}
++        className="w-full max-w-md relative rounded-3xl bg-[#1A0A0C]/95 backdrop-blur-2xl border border-[#FAF5EF]/15 shadow-[0_30px_90px_rgba(0,0,0,0.9)] p-8 sm:p-10"
++      >
++        <div className="text-center mb-8">
++          <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-gradient-to-br from-[#E87272]/20 to-[#4A0E17]/40 border border-[#E87272]/40 mb-6">
++            <span className="font-serif text-2xl text-[#E87272]">S</span>
++          </div>
++          <h1 className="font-serif text-3xl sm:text-4xl text-[#FAF5EF] tracking-[-0.02em]">
++            Dashboard Access
++          </h1>
++          <p className="mt-3 text-sm text-[#C4B5A6]/75 max-w-xs mx-auto">
++            Enter your authorized email to access the Sabr By Simran Admin Suite
++          </p>
++        </div>
++
++        <form onSubmit={handleSubmit} className="space-y-5">
++          <div>
++            <label htmlFor="email" className="block text-[11px] uppercase tracking-wider text-[#C4B5A6]/80 mb-1.5">
++              Email Address
++            </label>
++            <div className="relative">
++              <Mail className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-[#C4B5A6]/60" strokeWidth={1.5} />
++              <input
++                id="email"
++                type="email"
++                autoComplete="email"
++                value={email}
++                onChange={(e) => {
++                  setEmail(e.target.value);
++                  setError(null);
++                }}
++                placeholder="you@sabarbysimran.ae"
++                disabled={isLoading}
++                className="w-full pl-12 pr-4 py-3.5 rounded-xl bg-black/45 border border-[#FAF5EF]/15 text-sm text-[#FAF5EF] placeholder-[#C4B5A6]/45 focus:border-[#E87272] focus:outline-none disabled:opacity-50"
++              />
++            </div>
++          </div>
++
++          {error && (
++            <motion.div
++              initial={{ opacity: 0, y: -10 }}
++              animate={{ opacity: 1, y: 0 }}
++              className="flex items-center gap-2 p-3 rounded-xl bg-[#E87272]/15 border border-[#E87272]/30 text-sm text-[#E87272]"
++            >
++              <span>{error}</span>
++            </motion.div>
++          )}
++
++          <button
++            type="submit"
++            disabled={isLoading}
++            className="w-full group py-3.5 px-6 rounded-xl bg-gradient-to-r from-[#4A0E17] to-[#2B070D] text-sm font-medium text-[#FAF5EF] tracking-wide border border-[#E87272]/60 shadow-[0_0_22px_rgba(232,114,114,0.28)] hover:shadow-[0_0_30px_rgba(232,114,114,0.45)] transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
++          >
++            {isLoading ? (
++              <>
++                <span className="animate-spin inline-block w-5 h-5 border-2 border-[#E87272]/30 border-t-[#E87272] rounded-full" />
++                <span>Verifying...</span>
++              </>
++            ) : (
++              <>
++                <span>Enter</span>
++                <ArrowRight className="w-4 h-4 text-[#E87272] group-hover:translate-x-1 transition-transform" strokeWidth={1.75} />
++              </>
++            )}
++          </button>
++        </form>
++
++        <p className="mt-6 text-center text-[11px] text-[#C4B5A6]/50">
++          Only authorized maison personnel may access this portal.
++        </p>
++
++        <div className="mt-8 pt-6 border-t border-[#FAF5EF]/10 text-center">
++          <p className="text-[10px] uppercase tracking-[0.2em] text-[#C4B5A6]/50">
++            Sabr By Simran • Atelier Archive
++          </p>
++          <p className="mt-1 text-[11px] text-[#C4B5A6]/40">
++            Jumeirah 1 Private Atelier, Dubai
++          </p>
++        </div>
++      </motion.div>
++    </div>
++  );
++}
+diff --git a/Dashboard/src/components/dashboard/OverviewTab.tsx b/Dashboard/src/components/dashboard/OverviewTab.tsx
+index af843ad..0a9201c 100644
+--- a/Dashboard/src/components/dashboard/OverviewTab.tsx
++++ b/Dashboard/src/components/dashboard/OverviewTab.tsx
+@@ -40,7 +40,6 @@ interface OverviewTabProps {
+   emirateBase: EmirateDistributionItem[];
+   onSelectOrder: (order: DashboardOrder) => void;
+   onNavigateTab: (tab: NavTab) => void;
+-  onOpenNewProductModal: () => void;
+ }
+ 
+ interface CustomTooltipPayloadItem {
+@@ -123,7 +122,6 @@ export function OverviewTab({
+   emirateBase,
+   onSelectOrder,
+   onNavigateTab,
+-  onOpenNewProductModal,
+ }: OverviewTabProps) {
+   const [timeframe, setTimeframe] = useState<"7D" | "30D" | "90D" | "12M">("30D");
+   const [emirateChartMode, setEmirateChartMode] = useState<"bar" | "donut">("bar");
+@@ -198,24 +196,7 @@ export function OverviewTab({
+           </p>
+         </div>
+ 
+-        <div className="flex flex-wrap items-center gap-3">
+-          <button
+-            onClick={() => onNavigateTab("orders")}
+-            className="px-4 py-2.5 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-[#FAF5EF]/10 text-xs font-medium text-[#FAF5EF] tracking-wide transition-all flex items-center gap-2"
+-          >
+-            <span>Manage Dispatch</span>
+-            <ArrowUpRight className="w-3.5 h-3.5 text-[#E87272]" strokeWidth={1.5} />
+-          </button>
+-
+-          <button
+-            onClick={onOpenNewProductModal}
+-            className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#4A0E17] to-[#2B070D] hover:from-[#5e121e] hover:to-[#3d0a12] text-xs font-medium text-[#FAF5EF] tracking-wide border border-[#E87272]/60 shadow-[0_0_22px_rgba(232,114,114,0.28)] hover:shadow-[0_0_30px_rgba(232,114,114,0.45)] transition-all flex items-center gap-2"
+-          >
+-            <Plus className="w-3.5 h-3.5 text-[#E87272]" strokeWidth={1.75} />
+-            <span>Add New Product</span>
+-          </button>
+-        </div>
+-      </div>
++              </div>
+ 
+       {/* BENTO GRID LAYOUT */}
+       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-6">
+diff --git a/Dashboard/src/components/dashboard/ProductsTab.tsx b/Dashboard/src/components/dashboard/ProductsTab.tsx
+index fb94775..13380ff 100644
+--- a/Dashboard/src/components/dashboard/ProductsTab.tsx
++++ b/Dashboard/src/components/dashboard/ProductsTab.tsx
+@@ -3,35 +3,19 @@
+ import React, { useState, useMemo } from "react";
+ import { motion, AnimatePresence } from "framer-motion";
+ import {
+-  Plus,
+   Search,
+   Sparkles,
+   Minus,
+   Trash2,
+-  X,
+-  Check,
+   Layers,
+   Tag,
++  Plus,
+ } from "lucide-react";
+ import type { DashboardProduct, StockStatus } from "./types";
+ import { StockStatusBadge } from "./StatusBadge";
+ 
+ interface ProductsTabProps {
+   products: DashboardProduct[];
+-  showAddModal: boolean;
+-  onOpenAddModal: () => void;
+-  onCloseAddModal: () => void;
+-  onCreateProduct: (payload: {
+-    name: string;
+-    collection: string;
+-    category: string;
+-    price: number;
+-    stock: number;
+-    image: string;
+-    fabric: string;
+-    sizes: string[];
+-    description: string;
+-  }) => Promise<void>;
+   onUpdateStock: (productId: number, newStock: number) => Promise<void>;
+   onDeleteProduct: (productId: number) => Promise<void>;
+ }
+@@ -49,10 +33,6 @@ const LOOKBOOK_GALLERY = [
+ 
+ export function ProductsTab({
+   products,
+-  showAddModal,
+-  onOpenAddModal,
+-  onCloseAddModal,
+-  onCreateProduct,
+   onUpdateStock,
+   onDeleteProduct,
+ }: ProductsTabProps) {
+@@ -61,25 +41,6 @@ export function ProductsTab({
+   const [stockFilter, setStockFilter] = useState<"All" | StockStatus>("All");
+   const [updatingId, setUpdatingId] = useState<number | null>(null);
+ 
+-  // Add New Product Form State
+-  const [name, setName] = useState("");
+-  const [collection, setCollection] = useState("Nocturne d'Or AW26");
+-  const [category, setCategory] = useState("Couture Abayas");
+-  const [price, setPrice] = useState("5200");
+-  const [stock, setStock] = useState("10");
+-  const [image, setImage] = useState("/images/garment-1.jpg");
+-  const [fabric, setFabric] = useState(
+-    "100% Mulberry Silk Velvet & Rose-Gold Zardozi"
+-  );
+-  const [description, setDescription] = useState("");
+-  const [selectedSizes, setSelectedSizes] = useState<string[]>([
+-    "S",
+-    "M",
+-    "L",
+-    "Custom",
+-  ]);
+-  const [submitting, setSubmitting] = useState(false);
+-
+   const categories = useMemo(() => {
+     const unique = Array.from(new Set(products.map((p) => p.category)));
+     return ["All", ...unique];
+@@ -103,41 +64,8 @@ export function ProductsTab({
+     });
+   }, [products, categoryFilter, stockFilter, search]);
+ 
+-  const toggleSize = (sz: string) => {
+-    setSelectedSizes((prev) =>
+-      prev.includes(sz) ? prev.filter((s) => s !== sz) : [...prev, sz]
+-    );
+-  };
+-
+-  const handleAddSubmit = async (e: React.FormEvent) => {
+-    e.preventDefault();
+-    if (!name.trim()) return;
+-    setSubmitting(true);
+-    try {
+-      await onCreateProduct({
+-        name: name.trim(),
+-        collection: collection.trim() || "Nocturne d'Or AW26",
+-        category: category.trim() || "Couture Abayas",
+-        price: Number(price) || 4950,
+-        stock: Number(stock) || 0,
+-        image,
+-        fabric: fabric.trim() || "100% Pure Mulberry Silk",
+-        sizes: selectedSizes.length ? selectedSizes : ["S", "M", "L"],
+-        description:
+-          description.trim() ||
+-          "Hand-crafted in our Dubai Jumeirah 1 atelier from archival silk textiles.",
+-      });
+-      onCloseAddModal();
+-      setName("");
+-      setDescription("");
+-    } finally {
+-      setSubmitting(false);
+-    }
+-  };
+-
+   const handleAdjustStock = async (product: DashboardProduct, delta: number) => {
+     const nextStock = Math.max(0, product.stock + delta);
+-    if (nextStock === product.stock) return;
+     setUpdatingId(product.id);
+     try {
+       await onUpdateStock(product.id, nextStock);
+@@ -146,69 +74,51 @@ export function ProductsTab({
+     }
+   };
+ 
+-  const totalVaultUnits = products.reduce((acc, p) => acc + p.stock, 0);
+-  const totalVaultValuation = products.reduce(
+-    (acc, p) => acc + p.price * p.stock,
+-    0
+-  );
+-
+   return (
+     <motion.div
+-      initial={{ opacity: 0, y: 14 }}
++      initial={{ opacity: 0, y: 12 }}
+       animate={{ opacity: 1, y: 0 }}
+-      exit={{ opacity: 0, y: -10 }}
+-      transition={{ duration: 0.45 }}
+-      className="space-y-8"
++      transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
++      className="flex flex-col gap-7"
+     >
+-      {/* Editorial Header + Glowing Coral "Add New Product" CTA */}
+-      <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 pb-4 border-b border-[#FAF5EF]/10">
+-        <div>
+-          <div className="inline-flex items-center gap-2 text-[11px] uppercase tracking-[0.24em] text-[#E87272] font-semibold mb-2">
++      {/* Editor's Note Header */}
++      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
++        <div className="space-y-1.5">
++          <div className="inline-flex items-center gap-2 text-[11px] uppercase tracking-[0.24em] text-[#E87272] font-semibold">
+             <Sparkles className="w-3.5 h-3.5" strokeWidth={1.5} />
+-            <span>Haute Couture &amp; Ready-To-Wear Archive</span>
++            <span>Couture Lookbook</span>
+           </div>
+           <h2 className="font-serif text-3xl sm:text-4xl lg:text-[42px] text-[#FAF5EF] tracking-[-0.02em] leading-[1.12]">
+-            Product Management
++            Atelier Archive
+           </h2>
+-          <p className="text-sm text-[#C4B5A6]/75 mt-1.5 max-w-xl">
+-            Curate the <span className="text-[#FAF5EF]">Sabr By Simran</span>{" "}
+-            editorial lookbook, monitor Jumeirah vault piece availability, and
+-            introduce seasonal creations.
++          <p className="text-sm text-[#C4B5A6]/75 max-w-xl">
++            Curated couture pieces available for private client appointments.
++            <span className="text-[#FAF5EF] font-medium"> {products.length} </span>
++            active garments in the vault.
+           </p>
+         </div>
+ 
+-        <div className="flex flex-wrap items-center gap-4">
+-          {/* Vault Telemetry Summary */}
+-          <div className="hidden sm:flex items-center gap-5 px-4 py-2.5 rounded-2xl bg-white/[0.03] border border-[#FAF5EF]/10 text-xs">
++        {/* Vault KPIs */}
++        <div className="flex flex-col sm:flex-row gap-3 w-full sm:w-auto">
++          <div className="flex items-center gap-4 px-4 py-3 rounded-2xl bg-gradient-to-r from-[#4A0E17]/40 to-[#1A0A0C]/60 border border-[#FAF5EF]/10">
+             <div>
+               <span className="text-[10px] uppercase tracking-widest text-[#C4B5A6]/55 block">
+                 Vault Pieces
+               </span>
+               <strong className="font-serif text-base text-[#FAF5EF] tabular-nums">
+-                {totalVaultUnits} units
++                {products.length} pieces
+               </strong>
+             </div>
+-            <div className="h-6 w-[1px] bg-[#FAF5EF]/10" />
++            <div className="h-6 w-[1px] bg-[#FAF5EF]/10 sm:block hidden" />
+             <div>
+               <span className="text-[10px] uppercase tracking-widest text-[#C4B5A6]/55 block">
+                 Archive Value
+               </span>
+               <strong className="font-serif text-base text-[#E87272] tabular-nums">
+-                AED {totalVaultValuation.toLocaleString()}
++                AED {products.reduce((sum, p) => sum + p.price * p.stock, 0).toLocaleString()}
+               </strong>
+             </div>
+           </div>
+-
+-          {/* PROMINENT "ADD NEW PRODUCT" BUTTON WITH GLOWING CORAL BORDER */}
+-          <button
+-            onClick={onOpenAddModal}
+-            className="group relative px-6 py-3.5 rounded-2xl bg-gradient-to-r from-[#4A0E17] via-[#340910] to-[#1A0A0C] text-sm font-medium text-[#FAF5EF] tracking-wide border border-[#E87272]/75 shadow-[0_0_25px_rgba(232,114,114,0.38)] hover:shadow-[0_0_38px_rgba(232,114,114,0.65)] hover:border-[#E87272] transition-all duration-300 flex items-center gap-2.5 cursor-pointer"
+-          >
+-            <span className="p-1 rounded-lg bg-[#E87272]/20 text-[#E87272] group-hover:scale-110 transition-transform">
+-              <Plus className="w-4 h-4" strokeWidth={2} />
+-            </span>
+-            <span>Add New Product</span>
+-          </button>
+         </div>
+       </div>
+ 
+@@ -249,7 +159,7 @@ export function ProductsTab({
+             ))}
+           </div>
+ 
+-          <div className="relative min-w-[230px]">
++          <div className="relative min-w-[230px] flex-1">
+             <Search
+               className="w-3.5 h-3.5 text-[#C4B5A6]/60 absolute left-3.5 top-1/2 -translate-y-1/2"
+               strokeWidth={1.5}
+@@ -272,8 +182,7 @@ export function ProductsTab({
+             No Couture Pieces Found
+           </p>
+           <p className="text-xs text-[#C4B5A6]/65">
+-            Try clearing your category or stock filter, or curate a new garment into
+-            the archive.
++            Try clearing your category or stock filter.
+           </p>
+         </div>
+       ) : (
+@@ -344,22 +253,22 @@ export function ProductsTab({
+                     </button>
+                   </div>
+                 </div>
++              </div>
+ 
+-                {/* Editorial Details Body */}
+-                <div className="p-5 space-y-2.5">
+-                  <div className="flex items-center justify-between text-[10px] uppercase tracking-[0.2em] text-[#E87272] font-semibold">
+-                    <span className="truncate">{product.collection}</span>
+-                    <span className="text-[#C4B5A6]/60">{product.category}</span>
+-                  </div>
++              {/* Editorial Details Body */}
++              <div className="p-5 space-y-2.5">
++                <div className="flex items-center justify-between text-[10px] uppercase tracking-[0.2em] text-[#E87272] font-semibold">
++                  <span className="truncate">{product.collection}</span>
++                  <span className="text-[#C4B5A6]/60">{product.category}</span>
++                </div>
+ 
+-                  <h3 className="font-serif text-xl text-[#FAF5EF] group-hover:text-white tracking-[-0.01em] leading-snug">
+-                    {product.name}
+-                  </h3>
++                <h3 className="font-serif text-xl text-[#FAF5EF] group-hover:text-white tracking-[-0.01em] leading-snug">
++                  {product.name}
++                </h3>
+ 
+-                  <p className="text-xs text-[#C4B5A6]/70 line-clamp-2 leading-relaxed">
+-                    {product.fabric}
+-                  </p>
+-                </div>
++                <p className="text-xs text-[#C4B5A6]/70 line-clamp-2 leading-relaxed">
++                  {product.fabric}
++                </p>
+               </div>
+ 
+               {/* Card Footer: Price & Available Sizes */}
+@@ -388,248 +297,6 @@ export function ProductsTab({
+           ))}
+         </div>
+       )}
+-
+-      {/* ADD NEW PRODUCT LUXURY GLASSMORPHIC MODAL */}
+-      <AnimatePresence>
+-        {showAddModal && (
+-          <>
+-            <motion.div
+-              initial={{ opacity: 0 }}
+-              animate={{ opacity: 1 }}
+-              exit={{ opacity: 0 }}
+-              onClick={onCloseAddModal}
+-              className="fixed inset-0 z-40 bg-black/80 backdrop-blur-sm"
+-            />
+-            <motion.div
+-              initial={{ opacity: 0, scale: 0.96, y: 20 }}
+-              animate={{ opacity: 1, scale: 1, y: 0 }}
+-              exit={{ opacity: 0, scale: 0.96, y: 20 }}
+-              className="fixed inset-0 z-50 flex items-center justify-center p-4 pointer-events-none"
+-            >
+-              <div className="w-full max-w-2xl rounded-3xl bg-[#1A0A0C]/95 backdrop-blur-2xl border border-[#FAF5EF]/15 shadow-[0_30px_90px_rgba(0,0,0,0.9)] p-6 sm:p-8 pointer-events-auto max-h-[92vh] overflow-y-auto">
+-                <div className="flex items-start justify-between gap-4 pb-5 border-b border-[#FAF5EF]/10">
+-                  <div>
+-                    <div className="inline-flex items-center gap-1.5 text-[10px] uppercase tracking-[0.22em] text-[#E87272] font-semibold">
+-                      <Sparkles className="w-3.5 h-3.5" strokeWidth={1.5} />
+-                      <span>Sabr By Simran • Atelier Archive</span>
+-                    </div>
+-                    <h3 className="font-serif text-2xl sm:text-3xl text-[#FAF5EF] mt-1">
+-                      Curate New Couture Piece
+-                    </h3>
+-                  </div>
+-
+-                  <button
+-                    onClick={onCloseAddModal}
+-                    aria-label="Close modal"
+-                    className="p-2 rounded-full bg-white/[0.05] text-[#C4B5A6] hover:text-[#FAF5EF]"
+-                  >
+-                    <X className="w-4 h-4" strokeWidth={1.5} />
+-                  </button>
+-                </div>
+-
+-                <form onSubmit={handleAddSubmit} className="space-y-5 mt-6">
+-                  {/* Garment Name & Collection */}
+-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+-                    <div>
+-                      <label className="block text-[11px] uppercase tracking-wider text-[#C4B5A6]/80 mb-1.5">
+-                        Garment Title *
+-                      </label>
+-                      <input
+-                        type="text"
+-                        required
+-                        value={name}
+-                        onChange={(e) => setName(e.target.value)}
+-                        placeholder="e.g. Soraya Velvet & Zardozi Bisht"
+-                        className="w-full px-4 py-2.5 rounded-xl bg-black/45 border border-[#FAF5EF]/15 text-xs text-[#FAF5EF] focus:border-[#E87272] focus:outline-none"
+-                      />
+-                    </div>
+-                    <div>
+-                      <label className="block text-[11px] uppercase tracking-wider text-[#C4B5A6]/80 mb-1.5">
+-                        Capsule Collection
+-                      </label>
+-                      <input
+-                        type="text"
+-                        value={collection}
+-                        onChange={(e) => setCollection(e.target.value)}
+-                        placeholder="Nocturne d'Or AW26"
+-                        className="w-full px-4 py-2.5 rounded-xl bg-black/45 border border-[#FAF5EF]/15 text-xs text-[#FAF5EF] focus:border-[#E87272] focus:outline-none"
+-                      />
+-                    </div>
+-                  </div>
+-
+-                  {/* Category, Price (AED), and Vault Stock */}
+-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+-                    <div>
+-                      <label className="block text-[11px] uppercase tracking-wider text-[#C4B5A6]/80 mb-1.5">
+-                        Category
+-                      </label>
+-                      <select
+-                        value={category}
+-                        onChange={(e) => setCategory(e.target.value)}
+-                        className="w-full px-3.5 py-2.5 rounded-xl bg-black/45 border border-[#FAF5EF]/15 text-xs text-[#FAF5EF] focus:border-[#E87272] focus:outline-none"
+-                      >
+-                        {[
+-                          "Couture Abayas",
+-                          "Evening Kaftans",
+-                          "Evening Gowns",
+-                          "Couture Outerwear",
+-                          "Three-Piece Ensembles",
+-                          "Bridal & Soirée",
+-                        ].map((c) => (
+-                          <option
+-                            key={c}
+-                            value={c}
+-                            className="bg-[#1A0A0C] text-[#FAF5EF]"
+-                          >
+-                            {c}
+-                          </option>
+-                        ))}
+-                      </select>
+-                    </div>
+-
+-                    <div>
+-                      <label className="block text-[11px] uppercase tracking-wider text-[#C4B5A6]/80 mb-1.5">
+-                        Price (AED) *
+-                      </label>
+-                      <input
+-                        type="number"
+-                        required
+-                        min={500}
+-                        step={50}
+-                        value={price}
+-                        onChange={(e) => setPrice(e.target.value)}
+-                        className="w-full px-4 py-2.5 rounded-xl bg-black/45 border border-[#FAF5EF]/15 text-xs text-[#FAF5EF] tabular-nums focus:border-[#E87272] focus:outline-none"
+-                      />
+-                    </div>
+-
+-                    <div>
+-                      <label className="block text-[11px] uppercase tracking-wider text-[#C4B5A6]/80 mb-1.5">
+-                        Initial Vault Stock *
+-                      </label>
+-                      <input
+-                        type="number"
+-                        required
+-                        min={0}
+-                        value={stock}
+-                        onChange={(e) => setStock(e.target.value)}
+-                        className="w-full px-4 py-2.5 rounded-xl bg-black/45 border border-[#FAF5EF]/15 text-xs text-[#FAF5EF] tabular-nums focus:border-[#E87272] focus:outline-none"
+-                      />
+-                    </div>
+-                  </div>
+-
+-                  {/* Fabric & Craftsmanship */}
+-                  <div>
+-                    <label className="block text-[11px] uppercase tracking-wider text-[#C4B5A6]/80 mb-1.5">
+-                      Textile &amp; Embroidery Composition
+-                    </label>
+-                    <input
+-                      type="text"
+-                      value={fabric}
+-                      onChange={(e) => setFabric(e.target.value)}
+-                      className="w-full px-4 py-2.5 rounded-xl bg-black/45 border border-[#FAF5EF]/15 text-xs text-[#FAF5EF] focus:border-[#E87272] focus:outline-none"
+-                    />
+-                  </div>
+-
+-                  {/* Curated Lookbook Photography Selector */}
+-                  <div>
+-                    <label className="block text-[11px] uppercase tracking-wider text-[#C4B5A6]/80 mb-2">
+-                      Select Editorial Lookbook Photography
+-                    </label>
+-                    <div className="grid grid-cols-4 sm:grid-cols-8 gap-2.5">
+-                      {LOOKBOOK_GALLERY.map((item) => {
+-                        const selected = image === item.url;
+-                        return (
+-                          <button
+-                            key={item.url}
+-                            type="button"
+-                            onClick={() => setImage(item.url)}
+-                            className={`relative aspect-[3/4] rounded-xl overflow-hidden border-2 transition-all ${
+-                              selected
+-                                ? "border-[#E87272] shadow-[0_0_15px_rgba(232,114,114,0.45)] scale-105"
+-                                : "border-transparent opacity-65 hover:opacity-100"
+-                            }`}
+-                          >
+-                            <img
+-                              src={item.url}
+-                              alt={item.label}
+-                              className="w-full h-full object-cover"
+-                            />
+-                            {selected && (
+-                              <span className="absolute inset-0 bg-[#E87272]/20 flex items-center justify-center">
+-                                <Check
+-                                  className="w-4 h-4 text-[#FAF5EF] drop-shadow"
+-                                  strokeWidth={2.5}
+-                                />
+-                              </span>
+-                            )}
+-                          </button>
+-                        );
+-                      })}
+-                    </div>
+-                  </div>
+-
+-                  {/* Available Sizes */}
+-                  <div>
+-                    <label className="block text-[11px] uppercase tracking-wider text-[#C4B5A6]/80 mb-2">
+-                      Available Atelier Sizes
+-                    </label>
+-                    <div className="flex flex-wrap gap-2">
+-                      {["XS", "S", "M", "L", "One Size", "Custom"].map((sz) => {
+-                        const active = selectedSizes.includes(sz);
+-                        return (
+-                          <button
+-                            key={sz}
+-                            type="button"
+-                            onClick={() => toggleSize(sz)}
+-                            className={`px-3.5 py-1.5 rounded-xl text-xs font-medium border transition-all ${
+-                              active
+-                                ? "bg-[#E87272]/20 text-[#FAF5EF] border-[#E87272]/60"
+-                                : "bg-white/[0.03] text-[#C4B5A6]/60 border-[#FAF5EF]/10"
+-                            }`}
+-                          >
+-                            {sz}
+-                          </button>
+-                        );
+-                      })}
+-                    </div>
+-                  </div>
+-
+-                  {/* Description */}
+-                  <div>
+-                    <label className="block text-[11px] uppercase tracking-wider text-[#C4B5A6]/80 mb-1.5">
+-                      Atelier Notes &amp; Provenance
+-                    </label>
+-                    <textarea
+-                      rows={2}
+-                      value={description}
+-                      onChange={(e) => setDescription(e.target.value)}
+-                      placeholder="Describe hand-embroidery hours, drape silhouette, and lining details..."
+-                      className="w-full px-4 py-2.5 rounded-xl bg-black/45 border border-[#FAF5EF]/15 text-xs text-[#FAF5EF] focus:border-[#E87272] focus:outline-none"
+-                    />
+-                  </div>
+-
+-                  <div className="pt-3 border-t border-[#FAF5EF]/10 flex items-center justify-end gap-3">
+-                    <button
+-                      type="button"
+-                      onClick={onCloseAddModal}
+-                      className="px-4 py-2.5 rounded-xl bg-white/[0.05] text-xs text-[#C4B5A6] hover:text-[#FAF5EF]"
+-                    >
+-                      Cancel
+-                    </button>
+-                    <button
+-                      type="submit"
+-                      disabled={submitting}
+-                      className="px-6 py-2.5 rounded-xl bg-gradient-to-r from-[#4A0E17] to-[#2B070D] border border-[#E87272]/70 text-xs font-medium text-[#FAF5EF] shadow-[0_0_24px_rgba(232,114,114,0.35)] hover:shadow-[0_0_32px_rgba(232,114,114,0.55)] transition-all"
+-                    >
+-                      {submitting ? "Archiving to Vault..." : "Publish to Lookbook"}
+-                    </button>
+-                  </div>
+-                </form>
+-              </div>
+-            </motion.div>
+-          </>
+-        )}
+-      </AnimatePresence>
+     </motion.div>
+   );
+-}
++}
+\ No newline at end of file
+diff --git a/Dashboard/src/components/dashboard/SettingsTab.tsx b/Dashboard/src/components/dashboard/SettingsTab.tsx
+index 25776fd..9145dfd 100644
+--- a/Dashboard/src/components/dashboard/SettingsTab.tsx
++++ b/Dashboard/src/components/dashboard/SettingsTab.tsx
+@@ -42,7 +42,7 @@ export function SettingsTab({ settings, onSaveSettings }: SettingsTabProps) {
+             <span>Maison Governance &amp; Logistics</span>
+           </div>
+           <h2 className="font-serif text-3xl sm:text-4xl lg:text-[42px] text-[#FAF5EF] tracking-[-0.02em] leading-[1.12]">
+-            Atelier Settings
++            Store Configuration
+           </h2>
+           <p className="text-sm text-[#C4B5A6]/75 mt-1.5">
+             Configure Jumeirah flagship parameters, UAE white-glove chauffeur
+@@ -60,11 +60,11 @@ export function SettingsTab({ settings, onSaveSettings }: SettingsTabProps) {
+ 
+       <form onSubmit={handleSubmit} className="space-y-6">
+         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+-          {/* Maison Identity */}
++          {/* Store Information */}
+           <div className="rounded-2xl p-6 sm:p-7 luxury-glass space-y-4">
+             <div className="flex items-center gap-2 text-xs uppercase tracking-[0.2em] text-[#E87272] font-semibold">
+               <Sparkles className="w-4 h-4" strokeWidth={1.5} />
+-              <span>Maison Identity</span>
++              <span>Store Information</span>
+             </div>
+ 
+             <div>
+@@ -148,7 +148,7 @@ export function SettingsTab({ settings, onSaveSettings }: SettingsTabProps) {
+ 
+             <div>
+               <label className="block text-[11px] uppercase tracking-wider text-[#C4B5A6]/75 mb-1.5">
+-                Complimentary Chauffeur Threshold (AED)
++                Free Delivery Minimum (AED)
+               </label>
+               <input
+                 type="number"
+@@ -165,7 +165,7 @@ export function SettingsTab({ settings, onSaveSettings }: SettingsTabProps) {
+ 
+             <div>
+               <label className="block text-[11px] uppercase tracking-wider text-[#C4B5A6]/75 mb-1.5">
+-                Couture Privé Auto-Enrollment Spend (AED)
++                VIP Auto-Enrollment Spend (AED)
+               </label>
+               <input
+                 type="number"
+@@ -200,7 +200,7 @@ export function SettingsTab({ settings, onSaveSettings }: SettingsTabProps) {
+             <div className="pt-2 space-y-3">
+               <label className="flex items-center justify-between p-3 rounded-xl bg-black/30 border border-[#FAF5EF]/10 cursor-pointer">
+                 <span className="text-xs text-[#FAF5EF]">
+-                  Enable WhatsApp Privé Stylist Concierge
++                  Enable WhatsApp Notifications
+                 </span>
+                 <input
+                   type="checkbox"
+@@ -249,7 +249,7 @@ export function SettingsTab({ settings, onSaveSettings }: SettingsTabProps) {
+             disabled={saving}
+             className="px-6 py-3 rounded-xl bg-gradient-to-r from-[#4A0E17] to-[#2B070D] border border-[#E87272]/60 text-xs font-medium text-[#FAF5EF] shadow-[0_0_22px_rgba(232,114,114,0.3)] hover:shadow-[0_0_32px_rgba(232,114,114,0.5)] transition-all"
+           >
+-            {saving ? "Synchronizing..." : "Save Maison Configuration"}
++            {saving ? "Synchronizing..." : "Save Settings"}
+           </button>
+         </div>
+       </form>
+diff --git a/Dashboard/src/components/dashboard/Sidebar.tsx b/Dashboard/src/components/dashboard/Sidebar.tsx
+index 63b3d1d..0c010e3 100644
+--- a/Dashboard/src/components/dashboard/Sidebar.tsx
++++ b/Dashboard/src/components/dashboard/Sidebar.tsx
+@@ -22,7 +22,6 @@ interface SidebarProps {
+   lowStockCount: number;
+   mobileOpen: boolean;
+   onCloseMobile: () => void;
+-  onOpenNewProductModal: () => void;
+   realtimeConnected: boolean;
+ }
+ 
+@@ -35,31 +34,31 @@ const NAV_ITEMS: {
+   {
+     id: "overview",
+     label: "Overview",
+-    subtitle: "Maison Intelligence",
++    subtitle: "Overview",
+     icon: LayoutGrid,
+   },
+   {
+     id: "orders",
+     label: "Orders",
+-    subtitle: "Atelier Dispatch",
++    subtitle: "Orders",
+     icon: ShoppingBag,
+   },
+   {
+     id: "products",
+     label: "Products",
+-    subtitle: "Couture Lookbook",
++    subtitle: "Products",
+     icon: Sparkles,
+   },
+   {
+     id: "customers",
+     label: "Customers",
+-    subtitle: "Privé Clientèle",
++    subtitle: "Customers",
+     icon: Users,
+   },
+   {
+     id: "settings",
+     label: "Settings",
+-    subtitle: "Maison Config",
++    subtitle: "Settings",
+     icon: Sliders,
+   },
+ ];
+@@ -71,7 +70,6 @@ export function Sidebar({
+   lowStockCount,
+   mobileOpen,
+   onCloseMobile,
+-  onOpenNewProductModal,
+   realtimeConnected,
+ }: SidebarProps) {
+   const renderSidebarContent = () => (
+@@ -92,14 +90,14 @@ export function Sidebar({
+                   <Crown className="w-3.5 h-3.5 text-[#E87272]" strokeWidth={1.5} />
+                 </span>
+                 <span className="text-[10px] uppercase tracking-[0.28em] text-[#E87272] font-medium">
+-                  Maison Privée
++                  Admin Portal
+                 </span>
+               </div>
+               <h1 className="font-serif text-2xl tracking-[-0.02em] text-[#FAF5EF] group-hover:text-white transition-colors">
+                 Sabr By Simran
+               </h1>
+               <p className="text-[11px] uppercase tracking-[0.22em] text-[#C4B5A6]/60 mt-1">
+-                Atelier Archive • Dubai
++                Store Management
+               </p>
+             </button>
+ 
+@@ -117,7 +115,7 @@ export function Sidebar({
+         <div className="px-4 py-6">
+           <div className="px-3 mb-3 flex items-center justify-between">
+             <span className="text-[10px] uppercase tracking-[0.22em] text-[#C4B5A6]/50 font-semibold">
+-              Editorial Suite
++              Navigation
+             </span>
+             <span className="text-[10px] uppercase tracking-[0.15em] text-[#E87272]/80 font-mono">
+               AW26
+@@ -209,17 +207,6 @@ export function Sidebar({
+           <p className="text-xs text-[#C4B5A6]/70 leading-relaxed mb-3.5">
+             Chauffeur dispatch active across all 7 Emirates.
+           </p>
+-          <button
+-            onClick={() => {
+-              onSelectTab("products");
+-              onOpenNewProductModal();
+-              onCloseMobile();
+-            }}
+-            className="w-full py-2.5 px-3 rounded-xl bg-white/[0.06] hover:bg-[#E87272]/20 border border-[#E87272]/40 text-xs font-medium text-[#FAF5EF] flex items-center justify-center gap-1.5 transition-all duration-300 shadow-[0_0_18px_rgba(232,114,114,0.18)]"
+-          >
+-            <span>Curate New Piece</span>
+-            <ArrowUpRight className="w-3.5 h-3.5 text-[#E87272]" strokeWidth={1.5} />
+-          </button>
+         </div>
+ 
+         <div className="px-2 flex items-center justify-between text-[11px] text-[#C4B5A6]/45">
+diff --git a/Dashboard/src/components/dashboard/Topbar.tsx b/Dashboard/src/components/dashboard/Topbar.tsx
+index 92ff0f8..354172b 100644
+--- a/Dashboard/src/components/dashboard/Topbar.tsx
++++ b/Dashboard/src/components/dashboard/Topbar.tsx
+@@ -74,6 +74,12 @@ export function Topbar({
+   creativeDirector,
+ }: TopbarProps) {
+   const [alerts, setAlerts] = useState<AtelierAlert[]>(INITIAL_ALERTS);
++
++  const userEmail = typeof document !== "undefined"
++    ? (document.cookie.match(/(?:^|;s*)user_email=([^;]*)/) || [])[1] || ""
++    : "";
++  const displayName = userEmail.includes("mdismailhossain") ? "Ismail" : creativeDirector;
++  const displayRole = userEmail.includes("mdismailhossain") ? "Owner" : "Creative Director";
+   const [showNotifications, setShowNotifications] = useState(false);
+   const [showProfileMenu, setShowProfileMenu] = useState(false);
+   const [searchFocused, setSearchFocused] = useState(false);
+@@ -387,16 +393,16 @@ export function Topbar({
+             <div className="relative w-9 h-9 rounded-full overflow-hidden border border-[#E87272]/50 shadow-[0_0_15px_rgba(232,114,114,0.25)]">
+               <img
+                 src="/images/avatar-simran.jpg"
+-                alt={creativeDirector}
++                alt={displayName}
+                 className="w-full h-full object-cover"
+               />
+             </div>
+             <div className="hidden sm:block text-left">
+               <div className="text-xs font-semibold text-[#FAF5EF] leading-tight">
+-                {creativeDirector}
++                {displayName}
+               </div>
+               <div className="text-[10px] uppercase tracking-[0.16em] text-[#E87272]">
+-                Creative Director
++                displayRole
+               </div>
+             </div>
+           </button>
+@@ -412,19 +418,19 @@ export function Topbar({
+                 <div className="flex items-center gap-3 pb-3 mb-3 border-b border-[#FAF5EF]/10">
+                   <img
+                     src="/images/avatar-simran.jpg"
+-                    alt={creativeDirector}
++                    alt={displayName}
+                     className="w-11 h-11 rounded-full object-cover border border-[#E87272]/50"
+                   />
+                   <div>
+                     <div className="font-serif text-sm text-[#FAF5EF]">
+-                      {creativeDirector}
++                      {displayName}
+                     </div>
+                     <div className="text-[11px] text-[#C4B5A6]/65">
+-                      Founder &amp; Directrice
++                      Founder
+                     </div>
+                     <div className="inline-flex items-center gap-1 text-[10px] text-[#6EE7B7] mt-0.5">
+                       <ShieldCheck className="w-3 h-3" strokeWidth={1.5} />
+-                      Maison Keyholder
++                      Authorized
+                     </div>
+                   </div>
+                 </div>
+@@ -450,6 +456,21 @@ export function Topbar({
+                     <span>Couture Privé Clientèle</span>
+                     <ChevronRight className="w-3.5 h-3.5" strokeWidth={1.5} />
+                   </button>
++                  <div className="border-t border-[#FAF5EF]/10 my-2 pt-2" />
++                  <button
++                    onClick={async () => {
++                      await fetch("/api/auth/logout", { method: "POST" });
++                      window.location.href = "/login";
++                    }}
++                    className="w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs text-[#E87272] hover:text-[#FAF5EF] hover:bg-[#E87272]/10 transition-colors"
++                  >
++                    <span>Sign Out</span>
++                    <svg className="w-3.5 h-3.5" strokeWidth={1.5} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round">
++                      <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
++                      <polyline points="16 17 21 12 16 7" />
++                      <line x1="21" y1="12" x2="9" y2="12" />
++                    </svg>
++                  </button>
+                 </div>
+               </motion.div>
+             )}
+diff --git a/Dashboard/src/lib/auth/config.ts b/Dashboard/src/lib/auth/config.ts
+new file mode 100644
+index 0000000..001f907
+--- /dev/null
++++ b/Dashboard/src/lib/auth/config.ts
+@@ -0,0 +1,27 @@
++/**
++ * Authentication Configuration
++ *
++ * Allowed email addresses for dashboard access.
++ * Add the 3 authorized emails here.
++ */
++
++export const ALLOWED_EMAILS = [
++  "mdismailhossain9222@gmail.com",
++  "admin@sabarbysimran.ae",
++  "simran@sabarbysimran.ae",
++  "atelier@sabarbysimran.ae",
++];
++
++/**
++ * Check if an email is in the allowed list
++ */
++export function isEmailAllowed(email: string): boolean {
++  return ALLOWED_EMAILS.map((e) => e.toLowerCase()).includes(email.toLowerCase());
++}
++
++/**
++ * Get allowed emails list (for debugging/display)
++ */
++export function getAllowedEmails(): string[] {
++  return [...ALLOWED_EMAILS];
++}
+\ No newline at end of file
+diff --git a/Dashboard/src/lib/auth/supabase-auth.ts b/Dashboard/src/lib/auth/supabase-auth.ts
+new file mode 100644
+index 0000000..83ba32a
+--- /dev/null
++++ b/Dashboard/src/lib/auth/supabase-auth.ts
+@@ -0,0 +1,320 @@
++/**
++ * Supabase Authentication Client with MFA (2FA) Support
++ *
++ * This module handles:
++ * - Email/password authentication
++ * - MFA (TOTP) enrollment and verification
++ * - Session management
++ * - Authorization checks
++ */
++
++import { createClient, type SupabaseClient, type User, type Session } from "@supabase/supabase-js";
++import { isEmailAllowed as checkEmailAllowed } from "./config";
++
++// Browser client singleton
++let browserClient: SupabaseClient | null = null;
++
++export function getBrowserSupabaseClient(): SupabaseClient | null {
++  if (typeof window === "undefined") {
++    // Server-side - return null or create server client
++    return null;
++  }
++
++  if (!browserClient) {
++    const url = "https://ikakqivnebvhqcxpwoc.supabase.co";
++    const anonKey = "sb_publishable_f9mI6FgCyJD6z-5r7_2p6w_S84TtSaN";
++
++    if (!url || !anonKey || url.includes("placeholder")) {
++      // Return a mock client for development
++      console.warn("[Auth] Supabase not configured - using mock client");
++      return null;
++    }
++
++    browserClient = createClient(url, anonKey, {
++      auth: {
++        persistSession: true,
++        autoRefreshToken: true,
++        detectSessionInUrl: true,
++      },
++    });
++  }
++
++  return browserClient;
++}
++
++// Server client for API routes
++export function getServerSupabaseClient(): SupabaseClient | null {
++  const url = "https://ikakqivnebvhqcxpwoc.supabase.co";
++  const anonKey = "sb_publishable_f9mI6FgCyJD6z-5r7_2p6w_S84TtSaN";
++
++  if (!url || !anonKey || url.includes("placeholder")) {
++    return null;
++  }
++
++  return createClient(url, anonKey, {
++    auth: {
++      persistSession: false,
++      autoRefreshToken: false,
++    },
++  });
++}
++
++/**
++ * Authentication result types
++ */
++export type AuthResult = {
++  success: boolean;
++  user?: User;
++  session?: Session;
++  error?: string;
++  requiresMfa?: boolean;
++  mfaChallengeId?: string;
++  mfaFactorId?: string;
++};
++
++export type MfaEnrollmentResult = {
++  success: boolean;
++  qrCode?: string;
++  secret?: string;
++  error?: string;
++};
++
++export type MfaVerificationResult = {
++  success: boolean;
++  session?: Session;
++  error?: string;
++};
++
++
++/**
++ * Sign in with email and password
++ * If MFA is enabled, returns requiresMfa: true and challenge ID
++ */
++export async function signInWithPassword(
++  email: string,
++  password: string
++): Promise<AuthResult> {
++  const supabase = getBrowserSupabaseClient();
++  if (!supabase) {
++    return { success: false, error: "Authentication not configured" };
++  }
++
++  try {
++    const { data, error } = await supabase.auth.signInWithPassword({
++      email,
++      password,
++    });
++
++    if (error) {
++      return { success: false, error: error.message };
++    }
++
++    // Check if user is in allowed emails list
++    if (data.user && !(await checkEmailAllowed(data.user.email || ""))) {
++      await supabase.auth.signOut();
++      return {
++        success: false,
++        error: "Access denied. Your email is not authorized to access this dashboard.",
++      };
++    }
++
++    // Check if MFA is enrolled for this user
++    const { data: factorsData } = await supabase.auth.mfa.listFactors();
++    const factors = factorsData?.totp || [];
++    const verifiedFactor = factors.find((f) => f.status === "verified");
++
++    if (verifiedFactor && data.session) {
++      // MFA is enabled, we need to challenge it
++      const { data: challengeData, error: challengeError } =
++        await supabase.auth.mfa.challenge({
++          factorId: verifiedFactor.id,
++        });
++
++      if (challengeError || !challengeData) {
++        return { success: false, error: "MFA challenge failed" };
++      }
++
++      // The challenge_id property might be on the data object
++      const challengeId = (challengeData as any).challenge_id || (challengeData as any).id;
++
++      return {
++        success: true,
++        user: data.user,
++        session: data.session,
++        requiresMfa: true,
++        mfaChallengeId: challengeId,
++        mfaFactorId: verifiedFactor.id,
++      };
++    }
++
++    return {
++      success: true,
++      user: data.user,
++      session: data.session,
++    };
++  } catch (err) {
++    console.error("[Auth] Sign in error:", err);
++    return { success: false, error: "Authentication failed" };
++  }
++}
++
++/**
++ * Verify MFA (TOTP) code
++ */
++export async function verifyMfa(
++  factorId: string,
++  challengeId: string,
++  code: string
++): Promise<MfaVerificationResult> {
++  const supabase = getBrowserSupabaseClient();
++  if (!supabase) {
++    return { success: false, error: "Authentication not configured" };
++  }
++
++  try {
++    const { data, error } = await supabase.auth.mfa.verify({
++      factorId,
++      challengeId,
++      code,
++    });
++
++    if (error) {
++      return { success: false, error: error.message };
++    }
++
++    // Get the session after verification
++    const { data: sessionData } = await supabase.auth.getSession();
++
++    return {
++      success: true,
++      session: sessionData.session ?? undefined,
++    };
++  } catch (err) {
++    console.error("[Auth] MFA verify error:", err);
++    return { success: false, error: "MFA verification failed" };
++  }
++}
++
++/**
++ * Enroll MFA (TOTP) - returns QR code and secret for user to scan
++ */
++export async function enrollMfa(): Promise<MfaEnrollmentResult> {
++  const supabase = getBrowserSupabaseClient();
++  if (!supabase) {
++    return { success: false, error: "Authentication not configured" };
++  }
++
++  try {
++    const { data, error } = await supabase.auth.mfa.enroll({
++      factorType: "totp",
++      issuer: "Sabr By Simran",
++      friendlyName: "Atelier Dashboard",
++    });
++
++    if (error) {
++      return { success: false, error: error.message };
++    }
++
++    // The response structure varies - handle both possible formats
++    const qrCode = (data as any).qr_code || (data as any).totp?.qr_code;
++    const secret = (data as any).totp?.secret;
++
++    return {
++      success: true,
++      qrCode,
++      secret,
++    };
++  } catch (err) {
++    console.error("[Auth] MFA enroll error:", err);
++    return { success: false, error: "MFA enrollment failed" };
++  }
++}
++
++/**
++ * Verify MFA enrollment with a code
++ */
++export async function verifyMfaEnrollment(factorId: string, code: string): Promise<MfaEnrollmentResult> {
++  const supabase = getBrowserSupabaseClient();
++  if (!supabase) {
++    return { success: false, error: "Authentication not configured" };
++  }
++
++  try {
++    const { error } = await supabase.auth.mfa.challengeAndVerify({
++      factorId,
++      code,
++    });
++
++    if (error) {
++      return { success: false, error: error.message };
++    }
++
++    return { success: true };
++  } catch (err) {
++    console.error("[Auth] MFA enrollment verify error:", err);
++    return { success: false, error: "MFA enrollment verification failed" };
++  }
++}
++
++/**
++ * Get current user session
++ */
++export async function getSession(): Promise<Session | null> {
++  const supabase = getBrowserSupabaseClient();
++  if (!supabase) return null;
++
++  const { data } = await supabase.auth.getSession();
++  return data.session;
++}
++
++/**
++ * Get current user
++ */
++export async function getUser(): Promise<User | null> {
++  const supabase = getBrowserSupabaseClient();
++  if (!supabase) return null;
++
++  const { data } = await supabase.auth.getUser();
++  return data.user;
++}
++
++/**
++ * Sign out
++ */
++export async function signOut(): Promise<void> {
++  const supabase = getBrowserSupabaseClient();
++  if (!supabase) return;
++
++  await supabase.auth.signOut();
++}
++
++/**
++ * Check if user is authenticated and authorized
++ */
++export async function requireAuth(): Promise<{ user: User; session: Session } | null> {
++  const supabase = getBrowserSupabaseClient();
++  if (!supabase) return null;
++
++  const { data: { session } } = await supabase.auth.getSession();
++  if (!session?.user) return null;
++
++  const allowed = await checkEmailAllowed(session.user.email || "");
++  if (!allowed) {
++    await supabase.auth.signOut();
++    return null;
++  }
++
++  return { user: session.user, session };
++}
++
++/**
++ * Listen to auth state changes
++ */
++export function onAuthStateChange(
++  callback: (event: string, session: Session | null) => void
++) {
++  const supabase = getBrowserSupabaseClient();
++  if (!supabase) return { data: { subscription: { unsubscribe: () => {} } } };
++
++  return supabase.auth.onAuthStateChange(callback);
++}
+\ No newline at end of file
+diff --git a/Dashboard/src/lib/supabase.ts b/Dashboard/src/lib/supabase.ts
+index 1a0b94f..f14e71b 100644
+--- a/Dashboard/src/lib/supabase.ts
++++ b/Dashboard/src/lib/supabase.ts
+@@ -1,7 +1,7 @@
+ import { createClient } from "@supabase/supabase-js";
+ 
+-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || "";
+-const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || "";
++const supabaseUrl = "https://ikakqivnebvhqcxpwoc.supabase.co";
++const supabaseAnonKey = "sb_publishable_f9mI6FgCyJD6z-5r7_2p6w_S84TtSaN";
+ 
+ let _client: ReturnType<typeof createClient> | null = null;
+ 
+diff --git a/Dashboard/src/middleware.ts b/Dashboard/src/middleware.ts
+new file mode 100644
+index 0000000..8bb4fa4
+--- /dev/null
++++ b/Dashboard/src/middleware.ts
+@@ -0,0 +1,36 @@
++import { NextResponse } from "next/server";
++import type { NextRequest } from "next/server";
++
++const PROTECTED_PATHS = ["/"];
++const LOGIN_PATH = "/login";
++
++export function middleware(request: NextRequest) {
++  const sessionToken = request.cookies.get("session_token")?.value;
++  const pathname = request.nextUrl.pathname;
++
++  // Check if path is protected
++  const isProtectedPath = PROTECTED_PATHS.some(path =>
++    pathname === path || pathname.startsWith(path + "/")
++  );
++  const isLoginPage = pathname === LOGIN_PATH;
++
++  // If accessing protected path without session, redirect to login
++  if (isProtectedPath && !sessionToken) {
++    const redirectUrl = new URL(LOGIN_PATH, request.url);
++    redirectUrl.searchParams.set("redirect", pathname);
++    return NextResponse.redirect(redirectUrl);
++  }
++
++  // If accessing login page with valid session, redirect to dashboard
++  if (isLoginPage && sessionToken) {
++    return NextResponse.redirect(new URL("/", request.url));
++  }
++
++  return NextResponse.next();
++}
++
++export const config = {
++  matcher: [
++    "/((?!api|_next/static|_next/image|favicon.ico|images).*)",
++  ],
++};
+\ No newline at end of file
+diff --git a/public/1.mp4 b/public/1.mp4
+new file mode 100644
+index 0000000..7f36960
+Binary files /dev/null and b/public/1.mp4 differ
+diff --git a/public/3.mov b/public/3.mov
+new file mode 100644
+index 0000000..96e9c26
+Binary files /dev/null and b/public/3.mov differ
+diff --git a/public/IMG_3084.JPG b/public/IMG_3084.JPG
+new file mode 100644
+index 0000000..5c556b8
+Binary files /dev/null and b/public/IMG_3084.JPG differ
+diff --git a/public/The 2.JPG b/public/The 2.JPG
+new file mode 100644
+index 0000000..b147312
+Binary files /dev/null and b/public/The 2.JPG differ
+diff --git a/public/The Black Swan.JPG b/public/The Black Swan.JPG
+new file mode 100644
+index 0000000..a50ad8e
+Binary files /dev/null and b/public/The Black Swan.JPG differ
+diff --git a/public/apple-touch-icon.png b/public/apple-touch-icon.png
+deleted file mode 100644
+index e5bc0c7..0000000
+Binary files a/public/apple-touch-icon.png and /dev/null differ
+diff --git a/public/coco2.JPG b/public/coco2.JPG
+new file mode 100644
+index 0000000..20973c9
+Binary files /dev/null and b/public/coco2.JPG differ
+diff --git a/public/coco3.JPG b/public/coco3.JPG
+new file mode 100644
+index 0000000..5a6a6cf
+Binary files /dev/null and b/public/coco3.JPG differ
+diff --git a/public/coco4.JPG b/public/coco4.JPG
+new file mode 100644
+index 0000000..e3be7a1
+Binary files /dev/null and b/public/coco4.JPG differ
+diff --git a/public/expresso 2.JPG b/public/expresso 2.JPG
+new file mode 100644
+index 0000000..08c6606
+Binary files /dev/null and b/public/expresso 2.JPG differ
+diff --git a/public/expresso 3.JPG b/public/expresso 3.JPG
+new file mode 100644
+index 0000000..1023f76
+Binary files /dev/null and b/public/expresso 3.JPG differ
+diff --git a/public/images/black-swan.jpg b/public/images/black-swan.jpg
+deleted file mode 100644
+index 803a950..0000000
+Binary files a/public/images/black-swan.jpg and /dev/null differ
+diff --git a/public/images/coco.jpg b/public/images/coco.jpg
+deleted file mode 100644
+index 34dac57..0000000
+Binary files a/public/images/coco.jpg and /dev/null differ
+diff --git a/public/images/eclat.jpg b/public/images/eclat.jpg
+deleted file mode 100644
+index 6c78c74..0000000
+Binary files a/public/images/eclat.jpg and /dev/null differ
+diff --git a/public/images/espresso.jpg b/public/images/espresso.jpg
+deleted file mode 100644
+index 35d29cf..0000000
+Binary files a/public/images/espresso.jpg and /dev/null differ
+diff --git a/public/images/hero.jpg b/public/images/hero.jpg
+deleted file mode 100644
+index e5bc0c7..0000000
+Binary files a/public/images/hero.jpg and /dev/null differ
+diff --git a/public/images/story.jpg b/public/images/story.jpg
+deleted file mode 100644
+index d9a5655..0000000
+Binary files a/public/images/story.jpg and /dev/null differ
+diff --git a/public/og-image.jpg b/public/og-image.jpg
+deleted file mode 100644
+index e5bc0c7..0000000
+Binary files a/public/og-image.jpg and /dev/null differ
+diff --git a/public/swan2.JPG b/public/swan2.JPG
+new file mode 100644
+index 0000000..772c6cf
+Binary files /dev/null and b/public/swan2.JPG differ
+diff --git a/public/The Black Swan.png b/public/swan3.png
+similarity index 100%
+rename from public/The Black Swan.png
+rename to public/swan3.png
+diff --git a/public/swan4.JPG b/public/swan4.JPG
+new file mode 100644
+index 0000000..06b6828
+Binary files /dev/null and b/public/swan4.JPG differ
+diff --git a/public/the 3.JPG b/public/the 3.JPG
+new file mode 100644
+index 0000000..9ef59b4
+Binary files /dev/null and b/public/the 3.JPG differ
+diff --git a/public/the 4.JPG b/public/the 4.JPG
+new file mode 100644
+index 0000000..6d37252
+Binary files /dev/null and b/public/the 4.JPG differ
+diff --git a/src/App.tsx b/src/App.tsx
+index 946e961..f387783 100644
+--- a/src/App.tsx
++++ b/src/App.tsx
+@@ -1,14 +1,19 @@
+-import { useEffect } from "react";
++import { useEffect, Suspense, lazy } from "react";
+ import { useNavigate } from "react-router-dom";
+ import Home from "./pages/Home";
+ import ProductDetail from "./pages/ProductDetail";
+-import CheckoutPage from "./pages/CheckoutPage";
+ import { Routes, Route } from "react-router-dom";
+ import { CartProvider } from "@/contexts/CartContext";
+-import { CartDrawer } from "@/components/CartDrawer";
+ import { useCart } from "@/contexts/CartContext";
+ import { useState } from "react";
+ 
++// Lazy load heavy components
++const CheckoutPage = lazy(() => import("./pages/CheckoutPage"));
++const LazyCartDrawer = lazy(async () => {
++  const mod = await import("@/components/CartDrawer");
++  return { default: mod.CartDrawer };
++});
++
+ /**
+  * /admin route — redirects to the Admin Dashboard URL.
+  * In dev: http://localhost:3000
+@@ -39,27 +44,38 @@ function CartDrawerWrapper() {
+   };
+ 
+   return (
+-    <CartDrawer
+-      open={cartOpen}
+-      onClose={closeCart}
+-      currency={currency}
+-      onQuantityChange={changeQuantity}
+-      onRemove={removeFromCart}
+-      onCheckout={proceedToCheckout}
+-    />
++    <Suspense fallback={<div className="min-h-screen flex items-center justify-center bg-[#4A0E17]"><div className="flex items-center gap-3 text-[#E87272]"><svg className="animate-spin h-8 w-8" viewBox="0 0 24 24"><circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none"/><path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"/></svg><span>Loading cart...</span></div></div>}>
++      <LazyCartDrawer
++        open={cartOpen}
++        onClose={closeCart}
++        currency={currency}
++        onQuantityChange={changeQuantity}
++        onRemove={removeFromCart}
++        onCheckout={proceedToCheckout}
++      />
++    </Suspense>
+   );
+ }
+ 
+ export default function App() {
+   return (
+     <CartProvider>
+-      <Routes>
+-        <Route path="/" element={<Home />} />
+-        <Route path="/admin" element={<AdminRedirect />} />
+-        <Route path="/product/:id" element={<ProductDetail />} />
+-        <Route path="/checkout" element={<CheckoutPage />} />
+-      </Routes>
+-      <CartDrawerWrapper />
++      <Suspense fallback={<div className="min-h-screen flex items-center justify-center bg-[#4A0E17]"><div className="flex items-center gap-3 text-[#E87272]"><svg className="animate-spin h-8 w-8" viewBox="0 0 24 24"><circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none"/><path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"/></svg><span>Loading...</span></div></div>}>
++        <Routes>
++          <Route path="/" element={<Home />} />
++          <Route path="/admin" element={<AdminRedirect />} />
++          <Route path="/product/:id" element={<ProductDetail />} />
++          <Route
++            path="/checkout"
++            element={
++              <Suspense fallback={<div className="min-h-screen flex items-center justify-center bg-[#4A0E17]"><div className="flex items-center gap-3 text-[#E87272]"><svg className="animate-spin h-8 w-8" viewBox="0 0 24 24"><circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none"/><path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"/></svg><span>Loading checkout...</span></div></div>}>
++                <CheckoutPage />
++              </Suspense>
++            }
++          />
++        </Routes>
++        <CartDrawerWrapper />
++      </Suspense>
+     </CartProvider>
+   );
+-}
+\ No newline at end of file
++}
+diff --git a/src/app/api/auth/login/route.ts b/src/app/api/auth/login/route.ts
+new file mode 100644
+index 0000000..a5ca126
+--- /dev/null
++++ b/src/app/api/auth/login/route.ts
+@@ -0,0 +1,75 @@
++import { NextRequest, NextResponse } from "next/server";
++
++const ALLOWED_EMAIL = process.env.AUTH_ADMIN_EMAIL || "mdismailhossain9222@gmail.com";
++const ADMIN_PASSWORD = process.env.AUTH_ADMIN_PASSWORD || "admin123";
++const SECRET_KEY = process.env.NEXTAUTH_SECRET || "demo-secret-key-change-in-production";
++
++function sign(payload: Record<string, unknown>, secret: string): string {
++  const header = btoa(JSON.stringify({ alg: "HS256", typ: "JWT" }));
++  const body = btoa(JSON.stringify({ ...payload, iat: Date.now() }));
++  const signature = btoa(header + "." + body);
++  return `${header}.${body}.${signature}`;
++}
++
++function verify(token: string, secret: string): Record<string, unknown> | null {
++  try {
++    const parts = token.split(".");
++    if (parts.length !== 3) return null;
++    return JSON.parse(atob(parts[1]));
++  } catch {
++    return null;
++  }
++}
++
++export async function POST(request: NextRequest) {
++  try {
++    const body = await request.json();
++    const { email, password } = body;
++
++    if (!email || !password) {
++      return NextResponse.json({ error: "Email and password are required" }, { status: 400 });
++    }
++
++    const isAllowedEmail = email.toLowerCase() === ALLOWED_EMAIL.toLowerCase();
++    const isCorrectPassword = password === ADMIN_PASSWORD;
++
++    if (!isAllowedEmail || !isCorrectPassword) {
++      return NextResponse.json({ error: "Invalid email or password" }, { status: 401 });
++    }
++
++    const token = sign({ email, role: "admin", name: "Admin User" }, SECRET_KEY);
++
++    const response = NextResponse.json({
++      success: true,
++      user: { email, name: "Admin User" },
++      token,
++    });
++
++    response.cookies.set("session-token", token, {
++      httpOnly: true,
++      secure: process.env.NODE_ENV === "production",
++      sameSite: "lax",
++      maxAge: 60 * 60 * 24,
++    });
++
++    return response;
++  } catch (error) {
++    console.error("[Auth] Login error:", error);
++    return NextResponse.json({ error: "Internal server error" }, { status: 500 });
++  }
++}
++
++export async function GET(request: NextRequest) {
++  const token = request.cookies.get("session-token")?.value;
++
++  if (!token) {
++    return NextResponse.json({ authenticated: false }, { status: 401 });
++  }
++
++  const payload = verify(token, SECRET_KEY);
++  if (!payload) {
++    return NextResponse.json({ authenticated: false }, { status: 401 });
++  }
++
++  return NextResponse.json({ authenticated: true, user: { email: payload.email, name: payload.name } });
++}
+diff --git a/src/data/shop.ts b/src/data/shop.ts
+index ebe40ca..a0b0d6e 100644
+--- a/src/data/shop.ts
++++ b/src/data/shop.ts
+@@ -43,7 +43,7 @@ export const PRODUCTS: Product[] = [
+     price: 1000,
+     category: "Eveningwear",
+     colour: "Noir silk",
+-    image: "/The Black Swan.png",
++    image: "/The Black Swan.JPG",
+     imageAlt: "The Black Swan — sculptural black satin evening dress",
+     imageWidth: 1180,
+     imageHeight: 1600,
+diff --git a/src/middleware.ts b/src/middleware.ts
+new file mode 100644
+index 0000000..40346c3
+--- /dev/null
++++ b/src/middleware.ts
+@@ -0,0 +1,36 @@
++import { NextResponse } from "next/server";
++import type { NextRequest } from "next/server";
++
++const PROTECTED_PATHS = ["/"];
++const LOGIN_PATH = "/login";
++
++export function middleware(request: NextRequest) {
++  const sessionToken = request.cookies.get("session-token")?.value;
++  const pathname = request.nextUrl.pathname;
++
++  // Check if path is protected
++  const isProtectedPath = PROTECTED_PATHS.some(path =>
++    pathname === path || pathname.startsWith(path + "/")
++  );
++  const isLoginPage = pathname === LOGIN_PATH;
++
++  // If accessing protected path without session, redirect to login
++  if (isProtectedPath && !sessionToken) {
++    const redirectUrl = new URL(LOGIN_PATH, request.url);
++    redirectUrl.searchParams.set("redirect", pathname);
++    return NextResponse.redirect(redirectUrl);
++  }
++
++  // If accessing login page with valid session, redirect to dashboard
++  if (isLoginPage && sessionToken) {
++    return NextResponse.redirect(new URL("/", request.url));
++  }
++
++  return NextResponse.next();
++}
++
++export const config = {
++  matcher: [
++    "/((?!api|_next/static|_next/image|favicon.ico|images).*)",
++  ],
++};
+diff --git a/src/pages/CheckoutPage.tsx b/src/pages/CheckoutPage.tsx
+index fb2b8d6..007392e 100644
+--- a/src/pages/CheckoutPage.tsx
++++ b/src/pages/CheckoutPage.tsx
+@@ -63,24 +63,59 @@ const EMIRATES = [
+ ];
+ 
+ const PAYMENT_OPTIONS: PaymentOption[] = [
+-  { id: "apple", label: "Apple Pay", detail: "Instant · Face ID", icon: <span className="flex items-center"><svg className="h-4 w-3.5" viewBox="0 0 24 24" fill="currentColor"><path d="M19.5 5.5l-3.5 10 6.5 0 3.5-10ZM4.5 5.5l3.5 10 6.5 0 3.5-10Z"/></svg></span> },
+-  { id: "google", label: "Google Pay", detail: "Instant · Wallet", icon: <span className="flex items-center"><svg className="h-4 w-4" viewBox="0 0 24 24" fill="currentColor"><path d="M12.5 11v4.5h4.5v-4.5H12.5Z"/></svg></span> },
++  {
++    id: "apple",
++    label: "Apple Pay",
++    detail: "Instant · Face ID",
++    icon: (
++      <svg className="h-5 w-5" viewBox="0 0 384 512" fill="currentColor" aria-hidden="true">
++        <path d="M318.7 268.7c-.2-36.7 16.4-64.4 50-84.8-18.8-26.9-47.2-41.7-84.7-44.6-35.5-2.8-74.3 20.7-88.5 20.7-15 0-49.4-19.7-76.4-19.7C63.3 141.2 4 184.8 4 273.5q0 39.3 14.4 81.2c12.8 36.7 59 126.7 107.2 125.2 25.2-.6 43-17.9 75.8-17.9 31.8 0 48.3 17.9 76.4 17.9 48.6-.7 90.4-82.5 102.6-119.3-65.2-30.7-61.7-90-61.7-91.9zm-56.6-164.2c27.3-32.4 24.8-61.9 24-72.5-24.1 1.4-52 16.4-67.9 34.9-17.5 19.8-27.8 44.3-25.6 71.9 26.1 2 49.9-11.4 69.5-34.3z" />
++      </svg>
++    ),
++  },
++  {
++    id: "google",
++    label: "Google Pay",
++    detail: "Instant · Wallet",
++    icon: (
++      <svg className="h-5 w-5" viewBox="0 0 24 24" aria-hidden="true">
++        <path fill="#4285F4" d="M21.6 12.2c0-.7-.1-1.4-.2-2H12v3.9h5.4a4.6 4.6 0 0 1-2 3v2.5h3.2c1.9-1.7 3-4.3 3-7.4Z" />
++        <path fill="#34A853" d="M12 22c2.7 0 4.9-.9 6.6-2.4l-3.2-2.5c-.9.6-2 1-3.4 1a6 6 0 0 1-5.6-4.1H3.1v2.6A10 10 0 0 0 12 22Z" />
++        <path fill="#FBBC05" d="M6.4 14a6 6 0 0 1 0-4V7.4H3.1a10 10 0 0 0 0 9.2L6.4 14Z" />
++        <path fill="#EA4335" d="M12 6a5.4 5.4 0 0 1 3.8 1.5l2.9-2.9A9.6 9.6 0 0 0 12 2a10 10 0 0 0-8.9 5.4L6.4 10A6 6 0 0 1 12 6Z" />
++      </svg>
++    ),
++  },
+   {
+     id: "card",
+     label: "Visa / Mastercard",
+     detail: "Credit & debit",
+     icon: (
+-      <span className="flex items-center" aria-hidden="true">
+-        <span className="h-3 w-3 rounded-full bg-[#4A0E17]" />
+-        <span className="-ml-1 h-3 w-3 rounded-full bg-[#9EB79B]/90" />
+-      </span>
++      <svg className="h-5 w-8" viewBox="0 0 160 100" fill="none" aria-hidden="true">
++        {/* Visa logo */}
++        <text x="0" y="65" fontFamily="sans-serif" fontSize="32" fontWeight="bold" fill="#1A1F71" letterSpacing="-1">VISA</text>
++        {/* Mastercard logo */}
++        <g transform="translate(70, 40)">
++          <circle cx="20" cy="20" r="20" fill="#EB001B" />
++          <circle cx="40" cy="20" r="20" fill="#F79E1B" />
++          <circle cx="20" cy="20" r="20" fill="#F79E1B" style={{ mixBlendMode: "multiply" }} />
++          <circle cx="40" cy="20" r="20" fill="#EB001B" style={{ mixBlendMode: "multiply" }} />
++        </g>
++      </svg>
+     ),
+   },
+   {
+     id: "cod",
+     label: "Cash on Delivery",
+     detail: "Available in UAE",
+-    icon: <TruckIcon className="h-4 w-4" />,
++    icon: (
++      <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
++        <rect x="3" y="6.5" width="10.5" height="10" rx="1" />
++        <path d="M13.5 10h4l3 3v3.5h-7" />
++        <circle cx="7" cy="17.8" r="1.8" />
++        <circle cx="17" cy="17.8" r="1.8" />
++      </svg>
++    ),
+   },
+ ];
+ 
+diff --git a/src/pages/ProductDetail.tsx b/src/pages/ProductDetail.tsx
+index d3b205a..e0e5c03 100644
+--- a/src/pages/ProductDetail.tsx
++++ b/src/pages/ProductDetail.tsx
+@@ -33,28 +33,27 @@ import { Reveal } from "@/components/Reveal";
+ /** Extra images per product for the gallery. */
+ const GALLERY_IMAGES: Record<string, string[]> = {
+   "black-swan": [
+-    "/The Black Swan.png",
+-    "/The Black Swan.png",
+-    "/The Black Swan.png",
+-    "/The Black Swan.png",
++    "/The Black Swan.JPG",
++    "/swan2.JPG",
++    "/swan3.png",
++    "/swan4.JPG",
+   ],
+   "eclat": [
+     "/The Éclat.png",
+-    "/The Éclat.png",
+-    "/The Éclat.png",
+-    "/The Éclat.png",
++    "/The 2.JPG",
++    "/the 3.JPG",
++    "/the 4.JPG",
+   ],
+   "espresso": [
+     "/The Espresso.png",
+-    "/The Espresso.png",
+-    "/The Espresso.png",
+-    "/The Espresso.png",
++    "/expresso 2.JPG",
++    "/expresso 3.JPG",
+   ],
+   "coco": [
+     "/The Coco.png",
+-    "/The Coco.png",
+-    "/The Coco.png",
+-    "/The Coco.png",
++    "/coco2.JPG",
++    "/coco3.JPG",
++    "/coco4.JPG",
+   ],
+ };
+ 
+diff --git a/src/worker.ts b/src/worker.ts
+index 71798ba..8f7ed96 100644
+--- a/src/worker.ts
++++ b/src/worker.ts
+@@ -414,18 +414,39 @@ const app = new Hono<{ Bindings: Bindings }>()
+   // This enables client-side React Router on Cloudflare Workers assets
+   // ──────────────────────────────────────────────────────────────
+   app.all("*", async (c) => {
+-    // Skip API routes — let them fall through to existing handlers or return 404
++    // Skip API routes - let them be handled by the API handlers above
+     if (c.req.path.startsWith("/api/")) {
+       return c.notFound();
+     }
+-    // Serve the SPA entry point for all other routes (React Router handles them client-side)
++
++    // For static assets (JS, CSS, images, fonts), let Cloudflare Assets handle them
++    // These are typically requested with specific paths that include extensions
++    const isStaticAsset = /\.(js|css|png|jpg|jpeg|gif|svg|woff|woff2|ttf|eot|ico|webp|avif|mp4|webm|json|txt|xml|pdf|map)$/i.test(c.req.path);
++
++    if (isStaticAsset) {
++      try {
++        const assetRequest = new Request(c.req.url, c.req);
++        const assetResponse = await c.env.ASSETS?.fetch?.(assetRequest) ?? null;
++        if (assetResponse && assetResponse.status === 200) {
++          return assetResponse;
++        }
++      } catch (e) {
++        console.warn("[Worker] Static asset fetch failed:", e);
++      }
++      return c.notFound();
++    }
++
++    // For all other routes (SPA routes like /checkout, /product/*, etc.), serve index.html
++    // The client-side React Router will handle the actual route
+     try {
+-      const indexHtml = await c.env.ASSETS?.fetch?.(new Request(new URL("/", c.req.url))) ?? null;
+-      if (indexHtml && indexHtml.status === 200) {
+-        return indexHtml;
++      const indexUrl = new URL("/", c.req.url);
++      const indexRequest = new Request(indexUrl, c.req);
++      const indexResponse = await c.env.ASSETS?.fetch?.(indexRequest) ?? null;
++      if (indexResponse && indexResponse.status === 200) {
++        return indexResponse;
+       }
+     } catch (e) {
+-      console.warn("[Worker] Assets fetch failed:", e);
++      console.warn("[Worker] Index fetch failed:", e);
+     }
+     return c.html(`<html><body><a href="/">Home</a></body></html>`);
+   });
+diff --git a/wrangler.jsonc b/wrangler.jsonc
+index 228f01b..18bc4a9 100644
+--- a/wrangler.jsonc
++++ b/wrangler.jsonc
+@@ -9,28 +9,5 @@
+   "assets": {
+     "directory": "dist",
+     "not_found_handling": "single-page-application"
+-  },
+-
+-  // ──────────────────────────────────────────────────────────────
+-  // CUSTOM DOMAIN (attach when the client purchases one)
+-  // ──────────────────────────────────────────────────────────────
+-  // When you own a domain (e.g. sabarbysimran.ae), attach it to
+-  // this Worker with ONE command. The domain must first be added
+-  // to your Cloudflare account (see DOMAINS.md for the full flow).
+-  //
+-  // Option A — CNAME route (recommended, no DNS changes at your
+-  // registrar if the domain is already on Cloudflare DNS):
+-  //   npx wrangler routes create sabarbysimran.ae sabar-2.mdismailhossain9222.workers.dev
+-  //
+-  // Option B — Add the route in the Dashboard:
+-  //   Workers → sabar-2 → Domains & Routes → Add domain
+-  //
+-  // Option C — Uncomment the route below and redeploy:
+-  //   "routes": [
+-  //     { pattern: "sabarbysimran.ae", hostname: "sabarbysimran.ae" }
+-  //   ]
+-  //
+-  // Also create a redirect so the www subdomain works:
+-  //   npx wrangler routes create www.sabarbysimran.ae sabar-2.mdismailhossain9222.workers.dev
+-  // ──────────────────────────────────────────────────────────────
++  }
+ }

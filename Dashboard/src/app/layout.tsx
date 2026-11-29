@@ -19,9 +19,9 @@ const manrope = Manrope({
 });
 
 export const metadata: Metadata = {
-  title: "Sabr By Simran — Atelier & Maison Admin Suite",
+  title: "Sabr By Simran — Atelier & House Admin Suite",
   description:
-    "Exclusive luxury editorial administration portal for Sabr By Simran Haute Couture & Modest Fashion Maison, Dubai.",
+    "Exclusive luxury editorial administration portal for Sabr By Simran Haute Couture & Modest Fashion House, Dubai.",
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {

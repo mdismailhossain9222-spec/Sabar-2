@@ -78,7 +78,7 @@ export const CustomSelect = forwardRef<HTMLButtonElement, CustomSelectProps>(
           aria-invalid={ariaInvalid}
           aria-describedby={ariaDescribedBy}
           className={`
-            w-full rounded-xl border bg-white/5 px-5 py-4 text-sm text-[#FAF5EF] transition-all duration-300
+            w-full rounded-xl border bg-white/5 px-5 pr-12 py-4 text-sm text-[#FAF5EF] text-left transition-all duration-300
             focus:outline-none focus:ring-2 focus:ring-[#E87272] focus:border-[#E87272] focus:bg-white/5
             ${ariaInvalid
               ? "border-[#E87272] ring-1 ring-[#E87272]/20 bg-white/6"
@@ -87,9 +87,9 @@ export const CustomSelect = forwardRef<HTMLButtonElement, CustomSelectProps>(
             ${className}
           `}
         >
-          <span className="text-[#FAF5EF]">{displayLabel}</span>
+          <span className="flex-1 truncate">{displayLabel}</span>
           <ChevronDown
-            className={`pointer-events-none h-4 w-4 text-[#FAF5EF]/50 transition-transform duration-300 ${
+            className={`pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 h-4 w-4 text-[#FAF5EF]/50 transition-transform duration-300 ${
               disabled ? "opacity-50" : ""
             }`}
             aria-hidden="true"

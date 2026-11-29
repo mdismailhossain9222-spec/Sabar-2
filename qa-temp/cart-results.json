@@ -1,0 +1,46 @@
+{
+  "mobile": {
+    "viewport": "390x844",
+    "pageErrors": [
+      "Minified React error #321; visit https://react.dev/errors/321 for the full message or use the non-minified dev environment for full errors and additional helpful warnings."
+    ],
+    "consoleErrors": [],
+    "cartButtonCount": 1,
+    "badgeBefore": "0",
+    "badgeAfter": "0",
+    "toastVisible": true,
+    "toastText": "A new era of eleganceDubai · United Arab Emirates",
+    "drawerVisibleAfterOpen": true,
+    "drawerVisibleAfterClose": false,
+    "checkoutUrl": "",
+    "wordmarkCount": 3,
+    "wordmarkTexts": [
+      "Sabr",
+      "Sabr by Simran",
+      "© 2026 Sabr by Simran. All rights reserved."
+    ],
+    "brokenImageCount": 0
+  },
+  "desktop": {
+    "viewport": "1440x900",
+    "pageErrors": [
+      "Minified React error #321; visit https://react.dev/errors/321 for the full message or use the non-minified dev environment for full errors and additional helpful warnings."
+    ],
+    "consoleErrors": [],
+    "cartButtonCount": 1,
+    "badgeBefore": "0",
+    "badgeAfter": "0",
+    "toastVisible": true,
+    "toastText": "A new era of eleganceDubai · United Arab Emirates",
+    "drawerVisibleAfterOpen": true,
+    "drawerVisibleAfterClose": false,
+    "checkoutUrl": "",
+    "wordmarkCount": 3,
+    "wordmarkTexts": [
+      "Sabr",
+      "Sabr by Simran",
+      "© 2026 Sabr by Simran. All rights reserved."
+    ],
+    "brokenImageCount": 0
+  }
+}

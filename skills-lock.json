@@ -1,0 +1,103 @@
+{
+  "version": 2,
+  "skills": {
+    "ai-prompt-research": {
+      "source": "every-app/open-seo",
+      "commit": "6f68494e92a695db17f4b22da25e84b9bf1e582c",
+      "sourceType": "github",
+      "skillPath": ".agents/skills/ai-prompt-research/SKILL.md",
+      "computedHash": "04486830a22e0d1736d1883af5d9d9ab8b04ac306f904f826ca0ade6253f7e62"
+    },
+    "ai-visibility-audit": {
+      "source": "every-app/open-seo",
+      "commit": "6f68494e92a695db17f4b22da25e84b9bf1e582c",
+      "sourceType": "github",
+      "skillPath": ".agents/skills/ai-visibility-audit/SKILL.md",
+      "computedHash": "1e765da9eefe0a42ccb57576bd6cc9e219c71f7a662827c25e0486c9ce804b7f"
+    },
+    "competitive-landscape": {
+      "source": "every-app/open-seo",
+      "commit": "6f68494e92a695db17f4b22da25e84b9bf1e582c",
+      "sourceType": "github",
+      "skillPath": ".agents/skills/competitive-landscape/SKILL.md",
+      "computedHash": "1a712f94ad6b5c891b493f29167d0f5a40acf4ceba406ba4ef648ff766ae9cb3"
+    },
+    "competitor-analysis": {
+      "source": "every-app/open-seo",
+      "commit": "6f68494e92a695db17f4b22da25e84b9bf1e582c",
+      "sourceType": "github",
+      "skillPath": ".agents/skills/competitor-analysis/SKILL.md",
+      "computedHash": "323f1bbf2daca295c74aa5386b138780475a93e37dc22d98fd4167f5f00fd070"
+    },
+    "keyword-clustering": {
+      "source": "every-app/open-seo",
+      "commit": "6f68494e92a695db17f4b22da25e84b9bf1e582c",
+      "sourceType": "github",
+      "skillPath": ".agents/skills/keyword-clustering/SKILL.md",
+      "computedHash": "6ef5d95ea7df2ecda46392a56e848f55012d79c6df375d82c2fd7454af7b9ba9"
+    },
+    "keyword-research": {
+      "source": "every-app/open-seo",
+      "commit": "6f68494e92a695db17f4b22da25e84b9bf1e582c",
+      "sourceType": "github",
+      "skillPath": ".agents/skills/keyword-research/SKILL.md",
+      "computedHash": "671a0b7926d23342f7287a3dbd793f8db4335a77a78f03d408052723641b8fb9"
+    },
+    "link-prospecting": {
+      "source": "every-app/open-seo",
+      "commit": "6f68494e92a695db17f4b22da25e84b9bf1e582c",
+      "sourceType": "github",
+      "skillPath": ".agents/skills/link-prospecting/SKILL.md",
+      "computedHash": "f6bf96b92b968fba2bf4ddbcc03832a6a9d8062005680bebbf27422162b0c7a0"
+    },
+    "local-seo": {
+      "source": "every-app/open-seo",
+      "commit": "6f68494e92a695db17f4b22da25e84b9bf1e582c",
+      "sourceType": "github",
+      "skillPath": ".agents/skills/local-seo/SKILL.md",
+      "computedHash": "e21cefac73c0e1f263aa6ee5c0486ed1587801668b27f486a1ad1a7b8650323b"
+    },
+    "security-audit": {
+      "source": "cloudflare/security-audit-skill",
+      "commit": "c1c8a8c1471069fb0e188eeaff69b8e8db6564a8",
+      "sourceType": "github",
+      "skillPath": "skills/security-audit/SKILL.md",
+      "computedHash": "8513eb3b2c39b8d05ef4f47b32ef4d18280b93a5efb91d8df6272f7435034af5"
+    },
+    "seo-audit": {
+      "source": "every-app/open-seo",
+      "commit": "6f68494e92a695db17f4b22da25e84b9bf1e582c",
+      "sourceType": "github",
+      "skillPath": ".agents/skills/seo-audit/SKILL.md",
+      "computedHash": "8a2e211109ea1b8acc1867e6b5cbd0ba73b6971df1426960b70265cf6e1ddcfb"
+    },
+    "seo-coach": {
+      "source": "every-app/open-seo",
+      "commit": "6f68494e92a695db17f4b22da25e84b9bf1e582c",
+      "sourceType": "github",
+      "skillPath": ".agents/skills/seo-coach/SKILL.md",
+      "computedHash": "c08db5fd4966c02c29c61a0571ccd4871a5499c414af754997b44dd4add5ff56"
+    },
+    "seo-project-setup": {
+      "source": "every-app/open-seo",
+      "commit": "6f68494e92a695db17f4b22da25e84b9bf1e582c",
+      "sourceType": "github",
+      "skillPath": ".agents/skills/seo-project-setup/SKILL.md",
+      "computedHash": "1d89897c5e7359cd639ad1c291def935cfa4bcf3177fc885e7cee1ac9254edcd"
+    },
+    "seo-report": {
+      "source": "every-app/open-seo",
+      "commit": "6f68494e92a695db17f4b22da25e84b9bf1e582c",
+      "sourceType": "github",
+      "skillPath": ".agents/skills/seo-report/SKILL.md",
+      "computedHash": "d3bf29ae82805c787a323730be2153951715ba6b640d5c7dc4ea698632f788f7"
+    },
+    "simple-issue-description": {
+      "source": "every-app/open-seo",
+      "commit": "6f68494e92a695db17f4b22da25e84b9bf1e582c",
+      "sourceType": "github",
+      "skillPath": ".agents/skills/simple-issue-description/SKILL.md",
+      "computedHash": "baa9505f00f93c0345f1f84111e187f20ae955e987071212726dda2ad4b7e344"
+    }
+  }
+}

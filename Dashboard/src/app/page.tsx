@@ -24,17 +24,17 @@ import {
   INITIAL_PRODUCTS,
   INITIAL_ORDERS,
   INITIAL_CUSTOMERS,
-  REVENUE_CHART_DATA,
   EMIRATE_DISTRIBUTION_BASE,
 } from "@/lib/seed-data";
-import { getSupabaseClient, isSupabaseConfigured } from "@/lib/supabase";
+import { isSupabaseConfigured, getSupabaseClient } from "@/lib/supabase";
+import { computeRevenueChartData, type RevenuePoint } from "@/lib/supabase-data-server";
 
 export default function SabrAdminDashboardPage() {
   const [activeTab, setActiveTab] = useState<NavTab>("overview");
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
 
-  // Core Data State (pre-hydrated with seed data, then synced with Supabase)
+  // Core Data State - pre-hydrated with seed data, then synced with Supabase
   const [products, setProducts] = useState<DashboardProduct[]>(INITIAL_PRODUCTS);
   const [orders, setOrders] = useState<DashboardOrder[]>(INITIAL_ORDERS);
   const [customers, setCustomers] =
@@ -44,7 +44,7 @@ export default function SabrAdminDashboardPage() {
     maisonName: "Sabr By Simran",
     creativeDirector: "Simran Kaur",
     atelierLocation: "Villa 14, Al Wasl Road, Jumeirah 1, Dubai, UAE",
-    conciergeEmail: "prive@sabrbysimran.ae",
+    conciergeEmail: "sabrbysimran@gmail.com",
     conciergePhone: "+971 4 589 2400",
     currency: "AED",
     complimentaryChauffeurThreshold: 3000,
@@ -58,12 +58,34 @@ export default function SabrAdminDashboardPage() {
   const [isLiveTracking, setIsLiveTracking] = useState(true);
   const [lastFetched, setLastFetched] = useState<Date | null>(null);
   const [realtimeConnected, setRealtimeConnected] = useState(false);
+  const [supabaseError, setSupabaseError] = useState<string | null>(null);
+
+  // Revenue chart data state
+  const [revenueChartData, setRevenueChartData] = useState<Record<"7D" | "30D" | "90D" | "12M", import("@/lib/supabase-data-server").RevenuePoint[]>>({
+    "7D": [],
+    "30D": [],
+    "90D": [],
+    "12M": [],
+  });
+
+  // Compute revenue chart data from live orders
+  const computeRevenueData = useCallback(() => {
+    const data = computeRevenueChartData(orders);
+    setRevenueChartData(data);
+  }, [orders]);
+
+  useEffect(() => {
+    computeRevenueData();
+  }, [computeRevenueData]);
 
   // Fetch live data from Supabase API
   const loadDashboard = useCallback(async () => {
     try {
       const res = await fetch("/api/dashboard", { cache: "no-store" });
-      if (!res.ok) return;
+      if (!res.ok) {
+        const errorText = await res.text();
+        throw new Error(`Dashboard API error: ${res.status} - ${errorText}`);
+      }
       const data = await res.json();
       if (Array.isArray(data.products) && data.products.length > 0) {
         setProducts(data.products);
@@ -78,8 +100,10 @@ export default function SabrAdminDashboardPage() {
       if (data.settings) {
         setSettings(data.settings);
       }
+      setSupabaseError(null);
     } catch (err) {
       console.error("Failed to sync dashboard state:", err);
+      setSupabaseError(err instanceof Error ? err.message : String(err));
     }
   }, []);
 
@@ -157,7 +181,7 @@ export default function SabrAdminDashboardPage() {
 
   // Update Order Status / Notes
   const handleUpdateOrder = async (
-    orderId: number,
+    orderId: string,
     updates: { status?: OrderStatus; notes?: string; courierService?: string }
   ) => {
     // Optimistic update
@@ -201,15 +225,15 @@ export default function SabrAdminDashboardPage() {
     shippingAddress: string;
     emirate: EmirateName;
     status: OrderStatus;
-    productId: number;
+    productId: string;
     size: string;
     notes: string;
   }) => {
     const chosenProduct =
-      products.find((p) => p.id === payload.productId) || products[0];
+      products.find((p) => p.sku === payload.productId) || products[0];
     const items = [
       {
-        productId: chosenProduct.id,
+        productId: chosenProduct.sku,
         name: chosenProduct.name,
         sku: chosenProduct.sku,
         size: payload.size,
@@ -299,7 +323,7 @@ export default function SabrAdminDashboardPage() {
     phone: string;
     emirate: string;
     address: string;
-    vipTier: "Couture Privé" | "Gold Circle" | "Atelier Member";
+    vipTier: "VIP" | "Gold Tier" | "Standard";
     preferredSize: string;
     notes: string;
   }) => {
@@ -312,7 +336,7 @@ export default function SabrAdminDashboardPage() {
       if (res.ok) {
         const { customer } = await res.json();
         setCustomers((prev) => [customer, ...prev]);
-        triggerToast(`Enrolled ${customer.name} in Privé Clientèle Book`);
+        triggerToast(`Enrolled ${customer.name} in Private Clientele Book`);
       }
     } catch (err) {
       console.error("Failed to create customer:", err);
@@ -329,14 +353,14 @@ export default function SabrAdminDashboardPage() {
         body: JSON.stringify(updated),
       });
       if (res.ok) {
-        triggerToast("Maison configuration saved to vault");
+        triggerToast("House configuration saved to vault");
       }
     } catch (err) {
       console.error("Failed to update settings:", err);
     }
   };
 
-  const pendingOrdersCount = orders.filter((o) => o.status === "Pending").length;
+  const ordersCount = orders.length;
   const lowStockCount = products.filter(
     (p) => p.stockStatus === "Low Stock" || p.stockStatus === "Sold Out"
   ).length;
@@ -347,7 +371,7 @@ export default function SabrAdminDashboardPage() {
       <Sidebar
         activeTab={activeTab}
         onSelectTab={setActiveTab}
-        pendingOrdersCount={pendingOrdersCount}
+        ordersCount={ordersCount}
         lowStockCount={lowStockCount}
         mobileOpen={mobileMenuOpen}
         onCloseMobile={() => setMobileMenuOpen(false)}
@@ -375,7 +399,7 @@ export default function SabrAdminDashboardPage() {
               <OverviewTab
                 key="overview"
                 orders={orders}
-                revenueChartData={REVENUE_CHART_DATA}
+                revenueChartData={revenueChartData}
                 emirateBase={EMIRATE_DISTRIBUTION_BASE}
                 onSelectOrder={(order) => setSelectedOrder(order)}
                 onNavigateTab={(tab) => setActiveTab(tab)}

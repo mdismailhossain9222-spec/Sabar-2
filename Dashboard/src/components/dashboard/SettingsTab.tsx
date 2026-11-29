@@ -39,7 +39,7 @@ export function SettingsTab({ settings, onSaveSettings }: SettingsTabProps) {
         <div>
           <div className="inline-flex items-center gap-2 text-[11px] uppercase tracking-[0.24em] text-[#E87272] font-semibold mb-2">
             <Sliders className="w-3.5 h-3.5" strokeWidth={1.5} />
-            <span>Maison Governance &amp; Logistics</span>
+            <span>House Governance &amp; Logistics</span>
           </div>
           <h2 className="font-serif text-3xl sm:text-4xl lg:text-[42px] text-[#FAF5EF] tracking-[-0.02em] leading-[1.12]">
             Store Configuration
@@ -53,7 +53,7 @@ export function SettingsTab({ settings, onSaveSettings }: SettingsTabProps) {
         {savedToast && (
           <div className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#6EE7B7]/15 border border-[#6EE7B7]/40 text-xs text-[#6EE7B7]">
             <Check className="w-4 h-4" strokeWidth={2} />
-            <span>Maison Settings Synced to Database</span>
+            <span>House Settings Synced to Database</span>
           </div>
         )}
       </div>
@@ -69,7 +69,7 @@ export function SettingsTab({ settings, onSaveSettings }: SettingsTabProps) {
 
             <div>
               <label className="block text-[11px] uppercase tracking-wider text-[#C4B5A6]/75 mb-1.5">
-                Maison Name
+                House Name
               </label>
               <input
                 type="text"
@@ -112,7 +112,7 @@ export function SettingsTab({ settings, onSaveSettings }: SettingsTabProps) {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label className="block text-[11px] uppercase tracking-wider text-[#C4B5A6]/75 mb-1.5">
-                  Privé Concierge Email
+                  Private Concierge Email
                 </label>
                 <input
                   type="email"
@@ -256,3 +256,7 @@ export function SettingsTab({ settings, onSaveSettings }: SettingsTabProps) {
     </motion.div>
   );
 }
+
+
+
+

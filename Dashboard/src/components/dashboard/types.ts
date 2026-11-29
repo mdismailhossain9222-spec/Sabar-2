@@ -1,7 +1,7 @@
 export type NavTab = "overview" | "orders" | "products" | "customers" | "settings";
 
 export type OrderItem = {
-  productId: number;
+  productId: string;
   name: string;
   sku: string;
   size: string;
@@ -19,7 +19,35 @@ export type EmirateName =
   | "Ajman"
   | "Fujairah";
 
-export type OrderStatus = "Pending" | "Shipped" | "Delivered";
+// Display values shown to business owner (UI)
+export type OrderStatus = "Pending" | "Paid" | "Shipped" | "Delivered" | "Cancelled";
+
+// DB raw values (lowercase, underscored)
+type DbStatus = "cod_pending" | "pending_payment" | "paid" | "shipped" | "delivered" | "cancelled";
+
+// DB raw → Display
+export const DB_TO_DISPLAY: Record<string, OrderStatus> = {
+  cod_pending: "Pending",
+  pending_payment: "Pending",
+  paid: "Paid",
+  shipped: "Shipped",
+  delivered: "Delivered",
+  cancelled: "Cancelled",
+};
+
+// Display → DB raw (for filters / mutations)
+export const DISPLAY_TO_DB: Record<OrderStatus, DbStatus[]> = {
+  Pending: ["cod_pending", "pending_payment"],
+  Paid: ["paid"],
+  Shipped: ["shipped"],
+  Delivered: ["delivered"],
+  Cancelled: ["cancelled"],
+};
+
+export function mapStatus(raw: string | undefined | null): OrderStatus {
+  if (!raw) return "Pending";
+  return DB_TO_DISPLAY[String(raw).toLowerCase()] ?? "Pending";
+}
 
 export type StockStatus = "In Stock" | "Low Stock" | "Sold Out";
 
@@ -40,7 +68,7 @@ export interface DashboardProduct {
 }
 
 export interface DashboardOrder {
-  id: number;
+  id: string;
   orderNumber: string;
   customerName: string;
   customerEmail: string;
@@ -63,7 +91,7 @@ export interface DashboardCustomer {
   phone: string;
   emirate: string;
   address: string;
-  vipTier: "Couture Privé" | "Gold Circle" | "Atelier Member";
+  vipTier: "VIP" | "Gold Tier" | "Standard";
   totalSpent: number;
   ordersCount: number;
   preferredSize: string;

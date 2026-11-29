@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import React from "react";
 import { motion, AnimatePresence } from "framer-motion";
@@ -18,7 +18,7 @@ import type { NavTab } from "./types";
 interface SidebarProps {
   activeTab: NavTab;
   onSelectTab: (tab: NavTab) => void;
-  pendingOrdersCount: number;
+  ordersCount: number;
   lowStockCount: number;
   mobileOpen: boolean;
   onCloseMobile: () => void;
@@ -66,7 +66,7 @@ const NAV_ITEMS: {
 export function Sidebar({
   activeTab,
   onSelectTab,
-  pendingOrdersCount,
+  ordersCount,
   lowStockCount,
   mobileOpen,
   onCloseMobile,
@@ -90,7 +90,7 @@ export function Sidebar({
                   <Crown className="w-3.5 h-3.5 text-[#E87272]" strokeWidth={1.5} />
                 </span>
                 <span className="text-[10px] uppercase tracking-[0.28em] text-[#E87272] font-medium">
-                  Admin Portal
+                  ATELIER CONSOLE
                 </span>
               </div>
               <h1 className="font-serif text-2xl tracking-[-0.02em] text-[#FAF5EF] group-hover:text-white transition-colors">
@@ -166,9 +166,9 @@ export function Sidebar({
 
                   {/* Dynamic Badges */}
                   <div className="flex items-center gap-2">
-                    {item.id === "orders" && pendingOrdersCount > 0 && (
+                    {item.id === "orders" && ordersCount > 0 && (
                       <span className="px-2 py-0.5 text-[11px] font-medium tabular-nums rounded-full bg-[#E87272]/20 text-[#E87272] border border-[#E87272]/35">
-                        {pendingOrdersCount}
+                        {ordersCount}
                       </span>
                     )}
                     {item.id === "products" && lowStockCount > 0 && (
@@ -197,7 +197,7 @@ export function Sidebar({
           <div className="flex items-center justify-between mb-2">
             <span className="inline-flex items-center gap-1.5 text-[10px] uppercase tracking-[0.2em] text-[#E87272] font-semibold">
               <Compass className="w-3.5 h-3.5" strokeWidth={1.5} />
-              Nocturne d&apos;Or
+              Midnight Gold
             </span>
             <span className="w-2 h-2 rounded-full bg-[#6EE7B7] animate-pulse" />
           </div>
@@ -205,7 +205,7 @@ export function Sidebar({
             Jumeirah 1 Private Atelier
           </p>
           <p className="text-xs text-[#C4B5A6]/70 leading-relaxed mb-3.5">
-            Chauffeur dispatch active across all 7 Emirates.
+            Delivery active across all 7 Emirates.
           </p>
         </div>
 
@@ -214,12 +214,12 @@ export function Sidebar({
             {realtimeConnected ? (
               <>
                 <span className="w-2 h-2 rounded-full bg-[#6EE7B7] animate-pulse" />
-                SUPABASE • LIVE
+                SUPABASE â€¢ LIVE
               </>
             ) : (
               <>
                 <span className="w-2 h-2 rounded-full bg-[#D4AF37] animate-pulse" />
-                SUPABASE • SYNCED
+                Database Synced
               </>
             )}
           </span>
@@ -262,3 +262,5 @@ export function Sidebar({
     </>
   );
 }
+
+

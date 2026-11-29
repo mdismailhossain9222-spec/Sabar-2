@@ -1,4 +1,4 @@
-export type CurrencyCode = "AED" | "USD" | "GBP" | "EUR";
+﻿export type CurrencyCode = "AED";
 
 export type Currency = {
   code: CurrencyCode;
@@ -9,9 +9,6 @@ export type Currency = {
 
 export const CURRENCIES: Record<CurrencyCode, Currency> = {
   AED: { code: "AED", symbol: "AED", rate: 1, label: "UAE Dirham" },
-  USD: { code: "USD", symbol: "$", rate: 0.2723, label: "US Dollar" },
-  GBP: { code: "GBP", symbol: "£", rate: 0.2117, label: "Pound Sterling" },
-  EUR: { code: "EUR", symbol: "€", rate: 0.2491, label: "Euro" },
 };
 
 export type Product = {
@@ -43,30 +40,30 @@ export const PRODUCTS: Product[] = [
     price: 1000,
     category: "Eveningwear",
     colour: "Noir silk",
-    image: "/The Black Swan.JPG",
-    imageAlt: "The Black Swan — sculptural black satin evening dress",
+    image: "/the-black-swan-1.jpg",
+    imageAlt: "The Black Swan â€” sculptural black satin evening dress",
     imageWidth: 1180,
     imageHeight: 1600,
     note: "Bias-cut liquid satin with a hand-draped neckline.",
     description:
-      "Our signature after-dark silhouette, cut on the bias so the satin moves with you. A hand-draped neckline and open back keep the line sculptural, never severe.",
+      "The coat is crafted from a richly textured tweed fabric, woven with black, white and subtle lilac hues. It features dramatic black feather cuffs that add volume to the movement, complemented by a gold-toned brooch for an elegant, statement finish.",
     sizes: ["S", "M", "L", "XL"],
     badge: "Signature",
     microcopy: "A silhouette of its own",
   },
   {
     id: "eclat",
-    name: "The Éclat",
+    name: "The Ãƒâ€°clat",
     price: 800,
     category: "Occasion",
     colour: "Blush satin",
-    image: "/The Éclat.png",
-    imageAlt: "The Éclat — blush pink satin column dress with a shoulder bow",
+    image: "/the-eclat-1.jpg",
+    imageAlt: "The Ãƒâ€°clat â€” blush pink satin column dress with a shoulder bow",
     imageWidth: 1200,
     imageHeight: 1600,
     note: "A soft rose column, finished with a sculptural bow.",
     description:
-      "A quiet entrance piece in blush satin. The column cut skims rather than clings, while an asymmetric shoulder bow gives The Éclat its soft, unmistakable presence.",
+      "A soft, multicoloured tweed fabric with a delicate woven texture, featuring subtle pastel tones and a refined shimmer. Pearl detailing along the edges adds an elegant, feminine finish.",
     sizes: ["S", "M", "L", "XL"],
     badge: "New in",
     microcopy: "The new feminine",
@@ -77,13 +74,13 @@ export const PRODUCTS: Product[] = [
     price: 1500,
     category: "Tailoring",
     colour: "Espresso",
-    image: "/The Espresso.png",
-    imageAlt: "The Espresso — chocolate brown tailored blazer and wide-leg trousers",
+    image: "/the-espresso-4.png",
+    imageAlt: "The Espresso â€” chocolate brown tailored blazer and wide-leg trousers",
     imageWidth: 1200,
     imageHeight: 1600,
     note: "Sharp, feminine tailoring in a warm chocolate palette.",
     description:
-      "A modern two-piece in deep chocolate. The single-breasted blazer is nipped at the waist and paired with a fluid wide-leg trouser — boardroom sharp, entirely feminine.",
+      "A refined textured tweed fabric with subtle shimmer, finished with voluminous black feather creating a bold yet elegant silhouette. complemented by a gold-toned brooch for an elegant, statement finish.",
     sizes: ["S", "M", "L", "XL"],
     badge: "Limited",
     microcopy: "The details do the talking",
@@ -93,14 +90,14 @@ export const PRODUCTS: Product[] = [
     name: "The Coco",
     price: 1800,
     category: "Tweed",
-    colour: "Crème bouclé",
-    image: "/The Coco.png",
-    imageAlt: "The Coco — cream bouclé tweed jacket and skirt set with gold buttons",
+    colour: "CrÃƒÂ¨me bouclÃƒÂ©",
+    image: "/the-coco-4.jpg",
+    imageAlt: "The Coco Ã¢â‚¬â€ cream bouclÃƒÂ© tweed jacket and skirt set with gold buttons",
     imageWidth: 1200,
     imageHeight: 1600,
-    note: "Cream bouclé and pearl detailing, made to be kept.",
+    note: "Cream bouclÃƒÂ© and pearl detailing, made to be kept.",
     description:
-      "A heirloom set in cream bouclé tweed, finished with pearl buttons and a softly structured shoulder. Designed to be worn together for occasions, or apart for every day.",
+      "Crafted from a textured tweed fabric, paired with luxurious black feather detailing.",
     sizes: ["S", "M", "L", "XL"],
     microcopy: "An edit worth remembering",
   },
@@ -112,7 +109,7 @@ export function formatMoney(amountAed: number, currencyCode: CurrencyCode) {
   const formatted = new Intl.NumberFormat("en-AE", {
     maximumFractionDigits: 0,
   }).format(value);
-  return currency.symbol === "$" || currency.symbol === "£" || currency.symbol === "€"
+  return currency.symbol === "$" || currency.symbol === "Ã‚Â£" || currency.symbol === "Ã¢â€šÂ¬"
     ? `${currency.symbol}${formatted}`
     : `${currency.symbol} ${formatted}`;
 }
@@ -127,9 +124,9 @@ export function cartLineKey(productId: string, size: string) {
   return `${productId}::${size}`;
 }
 
-// ──────────────────────────────────────────────────────────────
+// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 // Supabase order types & service
-// ──────────────────────────────────────────────────────────────
+// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 export type OrderStatus = "pending" | "confirmed" | "shipped" | "delivered";
 
@@ -159,10 +156,10 @@ export type PlaceOrderInput = {
   items: Array<{ productId: string; name: string; quantity: number; size: string }>;
 };
 
-// ──────────────────────────────────────────────────────────────
-// Dynamic product catalog — fetches from Supabase if configured
+// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// Dynamic product catalog â€” fetches from Supabase if configured
 // Falls back to static PRODUCTS if DB is empty or not set up
-// ──────────────────────────────────────────────────────────────
+// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 interface SupabaseProductRow {
   id: string;
@@ -223,6 +220,8 @@ let _cachedProducts: Product[] | null = null;
 
 export async function getProducts(): Promise<Product[]> {
   if (_cachedProducts !== null) return _cachedProducts;
+  _cachedProducts = PRODUCTS;
+  return _cachedProducts;
 
   const supabaseProducts = await fetchProductsFromSupabase();
   _cachedProducts = supabaseProducts.length > 0 ? supabaseProducts : PRODUCTS;

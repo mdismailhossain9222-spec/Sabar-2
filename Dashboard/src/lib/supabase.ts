@@ -1,20 +1,24 @@
-import { createClient } from "@supabase/supabase-js";
+"use client";
 
-const supabaseUrl = "https://ikakqivnebvhqcxpwoc.supabase.co";
-const supabaseAnonKey = "sb_publishable_f9mI6FgCyJD6z-5r7_2p6w_S84TtSaN";
+import { createBrowserClient } from '@supabase/ssr';
 
-let _client: ReturnType<typeof createClient> | null = null;
+// Read from environment variables (set via .env.local or Vercel)
+const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL;
+const SUPABASE_ANON_KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
-export function getSupabaseClient(): ReturnType<typeof createClient> | null {
+let _client: ReturnType<typeof createBrowserClient> | null = null;
+
+export function getSupabaseClient() {
   if (!_client) {
-    if (!supabaseUrl || !supabaseAnonKey) return null;
-    if (supabaseUrl.includes("placeholder")) return null;
-    _client = createClient(supabaseUrl, supabaseAnonKey);
+    if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
+      console.warn("[Supabase] Missing NEXT_PUBLIC_SUPABASE_URL or NEXT_PUBLIC_SUPABASE_ANON_KEY");
+      return null;
+    }
+    _client = createBrowserClient(SUPABASE_URL, SUPABASE_ANON_KEY);
   }
   return _client;
 }
 
 export function isSupabaseConfigured(): boolean {
-  const client = getSupabaseClient();
-  return client !== null;
+  return !!(SUPABASE_URL && SUPABASE_ANON_KEY);
 }

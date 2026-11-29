@@ -21,14 +21,10 @@ interface ProductsTabProps {
 }
 
 const LOOKBOOK_GALLERY = [
-  { label: "Velvet Abaya", url: "/images/garment-1.jpg" },
-  { label: "Silk Organza Kaftan", url: "/images/garment-2.jpg" },
-  { label: "Obsidian Draped Gown", url: "/images/garment-3.jpg" },
-  { label: "Bronze Bisht Set", url: "/images/garment-4.jpg" },
-  { label: "Crimson Jacquard Trench", url: "/images/garment-5.jpg" },
-  { label: "Pearl Evening Cape", url: "/images/garment-6.jpg" },
-  { label: "Dune Cashmere Coat", url: "/images/garment-7.jpg" },
-  { label: "Rose-Gold Pleated Gown", url: "/images/garment-8.jpg" },
+  { label: "The Black Swan", url: "/The Black Swan.png" },
+  { label: "The Éclat", url: "/The Éclat.png" },
+  { label: "The Espresso", url: "/The Espresso.png" },
+  { label: "The Coco", url: "/The Coco.png" },
 ];
 
 export function ProductsTab({
@@ -86,13 +82,13 @@ export function ProductsTab({
         <div className="space-y-1.5">
           <div className="inline-flex items-center gap-2 text-[11px] uppercase tracking-[0.24em] text-[#E87272] font-semibold">
             <Sparkles className="w-3.5 h-3.5" strokeWidth={1.5} />
-            <span>Couture Lookbook</span>
+            <span>Product Management</span>
           </div>
           <h2 className="font-serif text-3xl sm:text-4xl lg:text-[42px] text-[#FAF5EF] tracking-[-0.02em] leading-[1.12]">
-            Atelier Archive
+            Product Catalog
           </h2>
           <p className="text-sm text-[#C4B5A6]/75 max-w-xl">
-            Curated couture pieces available for private client appointments.
+            Manage your product inventory and availability.
             <span className="text-[#FAF5EF] font-medium"> {products.length} </span>
             active garments in the vault.
           </p>
@@ -103,7 +99,7 @@ export function ProductsTab({
           <div className="flex items-center gap-4 px-4 py-3 rounded-2xl bg-gradient-to-r from-[#4A0E17]/40 to-[#1A0A0C]/60 border border-[#FAF5EF]/10">
             <div>
               <span className="text-[10px] uppercase tracking-widest text-[#C4B5A6]/55 block">
-                Vault Pieces
+                Total Products
               </span>
               <strong className="font-serif text-base text-[#FAF5EF] tabular-nums">
                 {products.length} pieces
@@ -112,7 +108,7 @@ export function ProductsTab({
             <div className="h-6 w-[1px] bg-[#FAF5EF]/10 sm:block hidden" />
             <div>
               <span className="text-[10px] uppercase tracking-widest text-[#C4B5A6]/55 block">
-                Archive Value
+                Total Value
               </span>
               <strong className="font-serif text-base text-[#E87272] tabular-nums">
                 AED {products.reduce((sum, p) => sum + p.price * p.stock, 0).toLocaleString()}

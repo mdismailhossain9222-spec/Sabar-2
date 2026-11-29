@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSupabaseClient, isSupabaseConfigured } from "@/lib/supabase";
+import { requireSession } from "@/lib/require-session";
 
 // Real products from main website's src/data/shop.ts
 const PRODUCTS = [
@@ -74,6 +75,10 @@ const PRODUCTS = [
 ];
 
 export async function POST(req: Request) {
+  // Verify session
+  const authError = await requireSession();
+  if (authError) return authError;
+
   try {
     if (!isSupabaseConfigured()) {
       return NextResponse.json({ error: "Supabase not configured" }, { status: 500 });

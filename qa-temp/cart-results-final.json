@@ -1,0 +1,40 @@
+{
+  "mobile": {
+    "viewport": "390x844",
+    "pageErrors": [],
+    "consoleErrors": [],
+    "cartButtonCount": 1,
+    "drawerVisibleAfterOpen": true,
+    "drawerVisibleAfterClose": false,
+    "toastVisible": true,
+    "toastText": "Added to bag — The Black SwanView edit",
+    "toastAriaLive": "polite",
+    "badgeBefore": "0",
+    "badgeAfter": "1",
+    "checkoutUrl": "http://localhost:4173/checkout",
+    "wordmarkCount": 1,
+    "wordmarkHits": [
+      "Sabr"
+    ],
+    "brokenImageCount": 0
+  },
+  "desktop": {
+    "viewport": "1440x900",
+    "pageErrors": [],
+    "consoleErrors": [],
+    "cartButtonCount": 1,
+    "drawerVisibleAfterOpen": true,
+    "drawerVisibleAfterClose": false,
+    "toastVisible": true,
+    "toastText": "Added to bag — The Black SwanView edit",
+    "toastAriaLive": "polite",
+    "badgeBefore": "0",
+    "badgeAfter": "1",
+    "checkoutUrl": "http://localhost:4173/checkout",
+    "wordmarkCount": 1,
+    "wordmarkHits": [
+      "Sabr"
+    ],
+    "brokenImageCount": 0
+  }
+}

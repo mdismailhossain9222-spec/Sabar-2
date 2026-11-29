@@ -1,0 +1,14 @@
+import { chromium } from 'playwright';
+const browser = await chromium.launch();
+const page = await browser.newPage();
+page.on('console', m => console.log('[CONSOLE]', m.type(), m.text()));
+page.on('pageerror', e => console.log('[PAGEERROR]', e.message, '\n', e.stack));
+page.on('requestfailed', r => console.log('[REQFAIL]', r.url(), r.failure()?.errorText));
+await page.goto('https://sabar-by-simran.vercel.app/', { waitUntil: 'networkidle', timeout: 30000 });
+await page.waitForTimeout(3000);
+const html = await page.content();
+console.log('[HTML_LENGTH]', html.length);
+console.log('[BODY_TEXT_LENGTH]', (await page.locator('body').innerText()).length);
+console.log('[VIDEO_COUNT]', await page.locator('video').count());
+await page.screenshot({ path: 'diag-crash.png', fullPage: false });
+await browser.close();

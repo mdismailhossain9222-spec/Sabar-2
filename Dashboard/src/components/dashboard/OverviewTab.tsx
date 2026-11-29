@@ -126,48 +126,78 @@ export function OverviewTab({
   const [timeframe, setTimeframe] = useState<"7D" | "30D" | "90D" | "12M">("30D");
   const [emirateChartMode, setEmirateChartMode] = useState<"bar" | "donut">("bar");
 
-  // Compute dynamic KPI totals combining historical Maison archive + live orders
-  const liveOrdersRevenue = orders.reduce((acc, o) => acc + o.totalAmount, 0);
-  const totalRevenue = 499920 + liveOrdersRevenue;
-  const totalOrdersCount = 330 + orders.length;
-  const avgOrderValue = Math.round(totalRevenue / Math.max(1, totalOrdersCount));
+  // Compute dynamic KPI totals from live orders ONLY
+  const totalRevenue = orders.reduce((acc, o) => acc + o.totalAmount, 0);
+  const totalOrdersCount = orders.length;
+  const avgOrderValue = totalOrdersCount > 0 ? Math.round(totalRevenue / totalOrdersCount) : 0;
   const pendingOrdersCount = orders.filter((o) => o.status === "Pending").length;
 
   const latestFiveOrders = orders.slice(0, 5);
   const currentChartData = revenueChartData[timeframe] || revenueChartData["30D"];
+
+  // Build sparklines from real revenueChartData
+  const revenueSparkline = (revenueChartData["30D"] || []).map((p) => p.revenue);
+  const ordersSparkline = (revenueChartData["30D"] || []).map((p) => p.orders);
+  const aovSparkline = (revenueChartData["30D"] || []).map((p) => p.aov);
+  const pendingSparkline = (revenueChartData["30D"] || []).map((p) => p.orders); // placeholder
+
+  // Compute live emirate distribution from orders
+  const allEmirates = ["Dubai", "Abu Dhabi", "Sharjah", "Ajman", "Ras Al Khaimah", "Fujairah", "Umm Al Quwain"];
+  const emirateColorMap: Record<string, string> = {
+    "Dubai": "#E87272",
+    "Abu Dhabi": "#D4AF37",
+    "Sharjah": "#9E2A3B",
+    "Ajman": "#C4B5A6",
+    "Ras Al Khaimah": "#6E2530",
+    "Fujairah": "#4A0E17",
+    "Umm Al Quwain": "#8B7355",
+  };
+  const liveEmirateData = allEmirates.map((emirate) => {
+    const emirateOrders = orders.filter((o) => o.emirate.toLowerCase() === emirate.toLowerCase());
+    const count = emirateOrders.length;
+    const revenue = emirateOrders.reduce((acc, o) => acc + o.totalAmount, 0);
+    const share = totalOrdersCount > 0 ? ((count / totalOrdersCount) * 100).toFixed(1) : "0";
+    return {
+      emirate,
+      orders: count,
+      revenue,
+      share: share,
+      color: emirateColorMap[emirate] || "#C4B5A6",
+    };
+  });
 
   const kpiCards = [
     {
       id: "revenue",
       label: "Total Revenue",
       value: `AED ${totalRevenue.toLocaleString()}`,
-      trend: "+18.4% this week",
-      subtitle: "Nocturne d'Or AW26 & Privé Trunk",
-      sparkline: [42, 48, 45, 59, 64, 78, 92],
+      trend: "",
+      subtitle: totalOrdersCount > 0 ? `From ${totalOrdersCount} live order${totalOrdersCount !== 1 ? "s" : ""}` : "No orders yet",
+      sparkline: revenueSparkline.length > 0 ? revenueSparkline : [0, 0, 0, 0, 0, 0, 0],
     },
     {
       id: "orders",
       label: "Total Orders",
       value: totalOrdersCount.toLocaleString(),
-      trend: "+12.6% this week",
-      subtitle: "Across all 7 UAE Emirates",
-      sparkline: [18, 22, 20, 26, 29, 33, 38],
+      trend: "",
+      subtitle: "All live orders from Supabase",
+      sparkline: ordersSparkline.length > 0 ? ordersSparkline : [0, 0, 0, 0, 0, 0, 0],
     },
     {
       id: "aov",
       label: "Avg Order Value (AOV)",
       value: `AED ${avgOrderValue.toLocaleString()}`,
-      trend: "+6.2% this week",
-      subtitle: "Driven by Bespoke Velvet & Pearls",
-      sparkline: [4900, 5050, 5120, 5280, 5240, 5410, avgOrderValue],
+      trend: "",
+      subtitle: totalOrdersCount > 0 ? `Total AED ${totalRevenue.toLocaleString()} / ${totalOrdersCount} orders` : "No orders yet",
+      sparkline: aovSparkline.length > 0 ? aovSparkline : [0, 0, 0, 0, 0, 0, 0],
     },
     {
       id: "pending",
       label: "Pending Orders",
       value: String(pendingOrdersCount).padStart(2, "0"),
-      trend: "+2 VIP dispatches today",
-      subtitle: "Awaiting White-Glove Chauffeur",
-      sparkline: [9, 7, 8, 6, 5, 4, pendingOrdersCount],
+      trend: "",
+      subtitle: "Awaiting payment or COD confirmation",
+      sparkline: pendingSparkline.length > 0 ? pendingSparkline : [0, 0, 0, 0, 0, 0, 0],
     },
   ];
 
@@ -184,7 +214,7 @@ export function OverviewTab({
         <div>
           <div className="inline-flex items-center gap-2 text-[11px] uppercase tracking-[0.24em] text-[#E87272] font-semibold mb-2">
             <Sparkles className="w-3.5 h-3.5" strokeWidth={1.5} />
-            <span>Maison Executive Intelligence</span>
+            <span>House Executive Intelligence</span>
           </div>
           <h2 className="font-serif text-3xl sm:text-4xl lg:text-[42px] text-[#FAF5EF] tracking-[-0.02em] leading-[1.12]">
             Atelier Overview
@@ -340,30 +370,41 @@ export function OverviewTab({
             </ResponsiveContainer>
           </div>
 
-          {/* Bottom Summary Strip */}
+          {/* Bottom Summary Strip - Live computed from orders */}
           <div className="mt-5 pt-4 border-t border-[#FAF5EF]/10 grid grid-cols-3 gap-4">
             <div>
               <span className="text-[10px] uppercase tracking-[0.18em] text-[#C4B5A6]/55 block">
-                Peak Atelier Day
+                Peak Day Revenue
               </span>
               <span className="font-serif text-base text-[#FAF5EF] tabular-nums">
-                AED 114,200
+                {(() => {
+                  const byDay: Record<string, number> = {};
+                  orders.forEach(o => {
+                    const day = new Date(o.orderDate).toISOString().split("T")[0];
+                    byDay[day] = (byDay[day] || 0) + o.totalAmount;
+                  });
+                  const max = Math.max(...Object.values(byDay), 0);
+                  return max > 0 ? `AED ${max.toLocaleString()}` : "No orders";
+                })()}
               </span>
             </div>
             <div>
               <span className="text-[10px] uppercase tracking-[0.18em] text-[#C4B5A6]/55 block">
-                Bespoke Ratio
+                COD Share
               </span>
               <span className="font-serif text-base text-[#E87272] tabular-nums">
-                64.8% Couture
+                {(() => {
+                  const cod = orders.filter(o => o.paymentMethod?.toLowerCase().includes("cod")).length;
+                  return totalOrdersCount > 0 ? `${((cod / totalOrdersCount) * 100).toFixed(1)}%` : "0%";
+                })()}
               </span>
             </div>
             <div>
               <span className="text-[10px] uppercase tracking-[0.18em] text-[#C4B5A6]/55 block">
-                Return Rate
+                Pending Rate
               </span>
               <span className="font-serif text-base text-[#6EE7B7] tabular-nums">
-                0.8% Ultra-Low
+                {totalOrdersCount > 0 ? `${((pendingOrdersCount / totalOrdersCount) * 100).toFixed(1)}%` : "0%"}
               </span>
             </div>
           </div>
@@ -412,7 +453,7 @@ export function OverviewTab({
               Orders by Emirate
             </h3>
             <p className="text-xs text-[#C4B5A6]/65 mt-0.5">
-              Distribution across United Arab Emirates
+              Distribution across United Arab Emirates (live orders)
             </p>
           </div>
 
@@ -421,7 +462,7 @@ export function OverviewTab({
             {emirateChartMode === "bar" ? (
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart
-                  data={emirateBase}
+                  data={liveEmirateData}
                   layout="vertical"
                   margin={{ top: 4, right: 14, left: 10, bottom: 0 }}
                 >
@@ -447,7 +488,7 @@ export function OverviewTab({
                     cursor={{ fill: "rgba(250, 245, 239, 0.04)" }}
                   />
                   <Bar dataKey="orders" radius={[0, 6, 6, 0]} barSize={16}>
-                    {emirateBase.map((entry, idx) => (
+                    {liveEmirateData.map((entry, idx) => (
                       <Cell key={`cell-${idx}`} fill={entry.color} />
                     ))}
                   </Bar>
@@ -457,7 +498,7 @@ export function OverviewTab({
               <ResponsiveContainer width="100%" height="100%">
                 <PieChart>
                   <Pie
-                    data={emirateBase}
+                    data={liveEmirateData}
                     dataKey="orders"
                     nameKey="emirate"
                     cx="50%"
@@ -468,7 +509,7 @@ export function OverviewTab({
                     stroke="rgba(26,10,12,0.9)"
                     strokeWidth={2}
                   >
-                    {emirateBase.map((entry, idx) => (
+                    {liveEmirateData.map((entry, idx) => (
                       <Cell key={`donut-${idx}`} fill={entry.color} />
                     ))}
                   </Pie>
@@ -480,7 +521,7 @@ export function OverviewTab({
 
           {/* Custom Legend List */}
           <div className="space-y-2 pt-3 border-t border-[#FAF5EF]/10">
-            {emirateBase.slice(0, 4).map((item) => (
+            {liveEmirateData.slice(0, 7).map((item) => (
               <div
                 key={item.emirate}
                 className="flex items-center justify-between text-xs"

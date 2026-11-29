@@ -1,0 +1,32 @@
+{
+  "mobile": {
+    "viewport": "390x844",
+    "pageErrors": [],
+    "consoleErrors": [],
+    "videoCount": 1,
+    "videoSrc": "/videos/3-browser.mp4",
+    "videoPaused": false,
+    "videoReadyState": 4,
+    "exploreCollectionButtonCount": 0,
+    "premiereButtonCount": 2,
+    "heroTextOverlapCount": 0,
+    "docHeightPx": 5105,
+    "screenshotPath": "D:\\Desktop\\Sabr\\2\\qa-temp\\screens\\hero-mobile.png",
+    "screenshotBytes": 457633
+  },
+  "desktop": {
+    "viewport": "1440x900",
+    "pageErrors": [],
+    "consoleErrors": [],
+    "videoCount": 1,
+    "videoSrc": "/videos/3-browser.mp4",
+    "videoPaused": false,
+    "videoReadyState": 4,
+    "exploreCollectionButtonCount": 0,
+    "premiereButtonCount": 2,
+    "heroTextOverlapCount": 0,
+    "docHeightPx": 2704,
+    "screenshotPath": "D:\\Desktop\\Sabr\\2\\qa-temp\\screens\\hero-desktop.png",
+    "screenshotBytes": 1601587
+  }
+}

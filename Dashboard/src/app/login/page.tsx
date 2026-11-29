@@ -3,7 +3,6 @@
 import { LoginForm } from "@/components/auth/LoginForm";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { getSession } from "@/lib/auth/supabase-auth";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -14,10 +13,14 @@ export default function LoginPage() {
   }, []);
 
   const checkExistingSession = async () => {
-    const session = await getSession();
-    if (session?.user) {
-      router.push("/");
-    } else {
+    try {
+      const response = await fetch("/api/auth/me", { credentials: "include" });
+      if (response.ok) {
+        router.push("/");
+      } else {
+        setCheckingAuth(false);
+      }
+    } catch {
       setCheckingAuth(false);
     }
   };

@@ -1,0 +1,28 @@
+{
+  "anonOrdersRead": "error",
+  "apiDashboardNoCookie": 401,
+  "forgedTotalIgnored": false,
+  "inputAbuse": {
+    "malformed": 500,
+    "bigBody": 500,
+    "hugeQty": 400,
+    "negativeTotal": 400,
+    "arrayType": 429
+  },
+  "getOnOrderRoute": 404,
+  "corsStar": false,
+  "doubleOrderCount": 2,
+  "serviceRoleInBundle": false,
+  "publishableOnly": false,
+  "headers": {
+    "hsts": true,
+    "csp": false,
+    "nosniff": true,
+    "frame": true,
+    "referrer": true
+  },
+  "httpToHttps": "301",
+  "bundlePasswordLeak": true,
+  "pageErrors": [],
+  "consoleErrors": []
+}

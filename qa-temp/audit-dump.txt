@@ -1,0 +1,219 @@
+ M .gitignore
+ M Dashboard/package-lock.json
+ M Dashboard/package.json
+ M Dashboard/src/app/api/auth/login/route.ts
+ M Dashboard/src/app/api/auth/logout/route.ts
+ M Dashboard/src/app/api/customers/route.ts
+ M Dashboard/src/app/api/dashboard/route.ts
+ M Dashboard/src/app/api/health/route.ts
+ M Dashboard/src/app/api/orders/route.ts
+ M Dashboard/src/app/api/products/route.ts
+ M Dashboard/src/app/api/settings/route.ts
+ M Dashboard/src/app/api/sync-products/route.ts
+ M Dashboard/src/app/layout.tsx
+ M Dashboard/src/app/login/page.tsx
+ M Dashboard/src/app/page.tsx
+ M Dashboard/src/components/auth/LoginForm.tsx
+ M Dashboard/src/components/dashboard/CustomersTab.tsx
+ M Dashboard/src/components/dashboard/OrderDrawer.tsx
+ M Dashboard/src/components/dashboard/OrdersTab.tsx
+ M Dashboard/src/components/dashboard/OverviewTab.tsx
+ M Dashboard/src/components/dashboard/ProductsTab.tsx
+ M Dashboard/src/components/dashboard/SettingsTab.tsx
+ M Dashboard/src/components/dashboard/Sidebar.tsx
+ M Dashboard/src/components/dashboard/StatusBadge.tsx
+ M Dashboard/src/components/dashboard/Topbar.tsx
+ M Dashboard/src/components/dashboard/types.ts
+ M Dashboard/src/lib/seed-data.ts
+ M Dashboard/src/lib/supabase-data.ts
+ M Dashboard/src/lib/supabase.ts
+ M Dashboard/src/middleware.ts
+ M desktop-view.png
+ M index.html
+ M package-lock.json
+ M package.json
+ D public/1.mp4
+ D public/2.mp4
+ D public/3.mov
+ D "public/The 2.JPG"
+ D "public/The Black Swan.JPG"
+ D "public/The Coco.png"
+ D "public/The Espresso.png"
+ D "public/The \303\211clat.png"
+ M public/_headers
+ D public/coco2.JPG
+ D public/coco3.JPG
+ D public/coco4.JPG
+ D "public/expresso 2.JPG"
+ D "public/expresso 3.JPG"
+ M public/site.webmanifest
+ D public/swan2.JPG
+ D public/swan3.png
+ D public/swan4.JPG
+ D "public/the 3.JPG"
+ D "public/the 4.JPG"
+ M src/App.tsx
+ M src/components/Brand.tsx
+ M src/components/Select.tsx
+ M src/contexts/CartContext.tsx
+ M src/data/shop.ts
+ M src/index.css
+ M src/lib/orders.ts
+ M src/lib/supabase.ts
+ M src/pages/CheckoutPage.tsx
+ M src/pages/Home.tsx
+ M src/pages/ProductDetail.tsx
+ M src/worker.ts
+ M tablet-view.png
+ D test-all-final.cjs
+ D test-all-fixed.cjs
+ D test-all-pages.cjs
+ D test-all.cjs
+ D test-cart-debug2.cjs
+ D test-cart-drawer.cjs
+ D test-cart-drawer2.cjs
+ D test-cart-drawer3.cjs
+ D test-cart-drawer4.cjs
+ D test-cart-drawer5.cjs
+ D test-cart-drawer6.cjs
+ D test-cart-drawer7.cjs
+ D test-cart-final.cjs
+ D test-cart-only.cjs
+ D test-checkout-debug.cjs
+ D test-debug.cjs
+ D test-final-all.cjs
+ D test-home-order-now.cjs
+ D test-pdp.cjs
+ D test-pdp.js
+ D test-pdp2.cjs
+ D test-pdp3.cjs
+ D test-pdp4.cjs
+ D test-phase2-final.cjs
+ D test-results/.last-run.json
+ D test-results/tests-e2e-live-tracking-Sa-7519f-ard-and-loads-real-products/error-context.md
+ D test-ui-fix.cjs
+ M wrangler.jsonc
+?? .agents/
+?? .claude/
+?? .dev.vars.example
+?? CLAUDE.md
+?? Dashboard/cookies.txt
+?? Dashboard/cookies2.txt
+?? Dashboard/diff_review.txt
+?? Dashboard/src/app/api/auth/me/
+?? Dashboard/src/lib/rate-limiter.ts
+?? Dashboard/src/lib/recovery-black-swan.ts
+?? Dashboard/src/lib/require-session.ts
+?? Dashboard/src/lib/supabase-data-server.ts
+?? Dashboard/src/lib/supabase-server.ts
+?? Dashboard/tsconfig.tsbuildinfo
+?? PROGRESS.md
+?? SUPABASE_MIGRATION.sql
+?? SUPABASE_SETUP_INSTRUCTIONS.md
+?? api/
+?? debug-cards.mjs
+?? debug-cards2.mjs
+?? debug-crash.mjs
+?? debug-final.mjs
+?? debug-full.mjs
+?? debug-video-play.mjs
+?? debug-video.mjs
+?? diag-checkout.png
+?? diag-crash.png
+?? diag-home.png
+?? diag-product.png
+?? diag-video-check.png
+?? hardcut-proof.mjs
+?? phase-w-final.cjs
+?? phase-w-hamburger.cjs
+?? phase-w-verify.cjs
+?? public/logo-new.png
+?? public/logo.jpeg
+?? public/textures/
+?? public/the-black-swan-1.jpg
+?? public/the-black-swan-2.jpg
+?? public/the-black-swan-3.jpg
+?? public/the-black-swan-4.jpg
+?? public/the-coco-1.jpg
+?? public/the-coco-2.jpg
+?? public/the-coco-3.jpg
+?? public/the-coco-4.jpg
+?? public/the-eclat-1.jpg
+?? public/the-eclat-2.jpg
+?? public/the-eclat-3.jpg
+?? public/the-eclat-4.jpg
+?? public/the-espresso-1.jpg
+?? public/the-espresso-2.jpg
+?? public/the-espresso-3.jpg
+?? public/videos/
+?? qa-hardcut/
+?? qa-live-logo/
+?? qa-phase-final/
+?? qa-phase-r/
+?? qa-phase-w/
+?? qa-phase-w2/
+?? qa-screenshots.mjs
+?? qa-temp/
+?? skills-lock.json
+?? src/components/LoadingScreen.tsx
+?? src/components/ReceiptPrinter.tsx
+?? src/components/ScrollToTop.tsx
+?? src/data/size-chart.ts
+?? src/lib/contact.ts
+?? src/lib/token.ts
+?? src/lib/validation.ts
+?? src/pages/MockPaymentPage.tsx
+?? src/pages/ReceiptPage.tsx
+?? supabase/migrations/
+?? tests/checkout-flow.spec.ts
+?? vercel.json
+?? vite-out.txt
+?? vite-out2.txt
+
+Section 2: tpx tsc --noEmit
+
+src/app/api/auth/login/route.ts(1,43): error TS2307: Cannot find module 'next/server' or its corresponding type declarations.
+src/app/api/auth/login/route.ts(7,49): error TS6133: 'secret' is declared but its value is never read.
+src/app/api/auth/login/route.ts(14,32): error TS6133: 'secret' is declared but its value is never read.
+src/components/Select.tsx(36,7): error TS6133: 'placeholder' is declared but its value is never read.
+src/data/shop.ts(184,41): error TS2339: Property 'VITE_SUPABASE_URL' does not exist on type 'ImportMetaEnv'.
+src/data/shop.ts(185,45): error TS2339: Property 'VITE_SUPABASE_ANON_KEY' does not exist on type 'ImportMetaEnv'.
+src/data/shop.ts(228,3): error TS2322: Type 'Product[] | null' is not assignable to type 'Product[]'.
+  Type 'null' is not assignable to type 'Product[]'.
+src/hooks/useStripe.ts(103,26): error TS2339: Property 'size' does not exist on type '{ productId: string; name: string; price: number; quantity: number; currency?: string | undefined; }'.
+src/lib/supabase.ts(10,31): error TS2339: Property 'VITE_SUPABASE_URL' does not exist on type 'ImportMetaEnv'.
+src/lib/supabase.ts(11,31): error TS2339: Property 'VITE_SUPABASE_ANON_KEY' does not exist on type 'ImportMetaEnv'.
+src/lib/supabase.ts(24,23): error TS2339: Property 'VITE_SUPABASE_URL' does not exist on type 'ImportMetaEnv'.
+src/lib/supabase.ts(25,23): error TS2339: Property 'VITE_SUPABASE_ANON_KEY' does not exist on type 'ImportMetaEnv'.
+src/lib/token.ts(18,62): error TS2339: Property 'VITE_TOKEN_SECRET' does not exist on type 'ImportMetaEnv'.
+src/lib/token.ts(19,28): error TS2339: Property 'VITE_TOKEN_SECRET' does not exist on type 'ImportMetaEnv'.
+src/lib/token.ts(39,10): error TS6133: 'fromBase64Url' is declared but its value is never read.
+src/middleware.ts(1,30): error TS2307: Cannot find module 'next/server' or its corresponding type declarations.
+src/middleware.ts(2,34): error TS2307: Cannot find module 'next/server' or its corresponding type declarations.
+src/worker.ts(97,3): error TS2322: Type '(origin: string) => string | false' is not assignable to type 'string | string[] | ((origin: string, c: Context<any, any, {}>) => string | Promise<string | null | undefined> | null | undefined) | undefined'.
+  Type '(origin: string) => string | false' is not assignable to type '(origin: string, c: Context<any, any, {}>) => string | Promise<string | null | undefined> | null | undefined'.
+    Type 'string | false' is not assignable to type 'string | Promise<string | null | undefined> | null | undefined'.
+      Type 'false' is not assignable to type 'string | Promise<string | null | undefined> | null | undefined'.
+src/worker.ts(293,37): error TS2339: Property 'DB' does not exist on type 'Bindings'.
+src/worker.ts(312,36): error TS2339: Property 'SUPABASE_SERVICE_ROLE_KEY' does not exist on type 'Bindings'.
+src/worker.ts(313,29): error TS2339: Property 'VITE_SUPABASE_ANON_KEY' does not exist on type 'Bindings'.
+src/worker.ts(359,56): error TS2558: Expected 0 type arguments, but got 1.
+src/worker.ts(410,29): error TS2339: Property 'VITE_SUPABASE_ANON_KEY' does not exist on type 'Bindings'.
+src/worker.ts(411,36): error TS2339: Property 'SUPABASE_SERVICE_ROLE_KEY' does not exist on type 'Bindings'.
+src/worker.ts(425,42): error TS2558: Expected 0 type arguments, but got 1.
+src/worker.ts(479,29): error TS2339: Property 'VITE_SUPABASE_ANON_KEY' does not exist on type 'Bindings'.
+src/worker.ts(480,36): error TS2339: Property 'SUPABASE_SERVICE_ROLE_KEY' does not exist on type 'Bindings'.
+src/worker.ts(494,47): error TS2558: Expected 0 type arguments, but got 1.
+src/worker.ts(584,9): error TS2322: Type '"2024-06-20"' is not assignable to type '"2026-10-28.endive"'.
+src/worker.ts(639,9): error TS2561: Object literal may only specify known properties, but 'payment_method_types' does not exist in type 'SessionCreateParams'. Did you mean to write 'payment_method_data'?
+src/worker.ts(690,9): error TS2322: Type '"2024-06-20"' is not assignable to type '"2026-10-28.endive"'.
+src/worker.ts(724,80): error TS2339: Property 'phone' does not exist on type 'string'.
+src/worker.ts(735,33): error TS2339: Property 'price' does not exist on type '{ name: string; quantity: number; size: string; }'.
+src/worker.ts(739,53): error TS2345: Argument of type 'Bindings' is not assignable to parameter of type '{ WHATSAPP_ACCESS_TOKEN: string; WHATSAPP_PHONE_NUMBER_ID: string; WHATSAPP_TEMPLATE_NAME?: string | undefined; WHATSAPP_TEMPLATE_LANGUAGE?: string | undefined; }'.
+  Types of property 'WHATSAPP_ACCESS_TOKEN' are incompatible.
+    Type 'string | undefined' is not assignable to type 'string'.
+      Type 'undefined' is not assignable to type 'string'.
+src/worker.ts(800,32): error TS2339: Property 'VITE_DASHBOARD_URL' does not exist on type 'Bindings'.
+src/worker.ts(801,125): error TS2345: Argument of type '{ (key: string): string | undefined; (): Record<string, string>; }' is not assignable to parameter of type 'string | string[][] | URLSearchParams | Record<string, string> | undefined'.
+src/worker.ts(821,43): error TS2339: Property 'ASSETS' does not exist on type 'Bindings'.
+src/worker.ts(836,41): error TS2339: Property 'ASSETS' does not exist on type 'Bindings'.

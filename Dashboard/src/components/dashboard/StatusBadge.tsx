@@ -6,26 +6,54 @@ import type { OrderStatus, StockStatus } from "./types";
 export function OrderStatusBadge({ status }: { status: OrderStatus }) {
   if (status === "Pending") {
     return (
-      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium tracking-wide bg-[#E87272]/15 text-[#E87272] border border-[#E87272]/35 shadow-[0_0_15px_rgba(232,114,114,0.12)]">
-        <span className="w-1.5 h-1.5 rounded-full bg-[#E87272] animate-pulse" />
+      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium tracking-wide bg-amber-100 text-amber-700 border border-amber-200">
+        <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse" />
         Pending
+      </span>
+    );
+  }
+
+  if (status === "Paid") {
+    return (
+      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium tracking-wide bg-green-100 text-green-700 border border-green-200">
+        <span className="w-1.5 h-1.5 rounded-full bg-green-500" />
+        Paid
       </span>
     );
   }
 
   if (status === "Shipped") {
     return (
-      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium tracking-wide bg-[#D4AF37]/15 text-[#FAF5EF] border border-[#D4AF37]/45 shadow-[0_0_15px_rgba(212,175,55,0.12)]">
-        <span className="w-1.5 h-1.5 rounded-full bg-[#D4AF37]" />
+      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium tracking-wide bg-blue-100 text-blue-700 border border-blue-200">
+        <span className="w-1.5 h-1.5 rounded-full bg-blue-500" />
         Shipped
       </span>
     );
   }
 
+  if (status === "Delivered") {
+    return (
+      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium tracking-wide bg-slate-100 text-slate-700 border border-slate-200">
+        <span className="w-1.5 h-1.5 rounded-full bg-slate-500" />
+        Delivered
+      </span>
+    );
+  }
+
+  if (status === "Cancelled") {
+    return (
+      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium tracking-wide bg-red-100 text-red-700 border border-red-200">
+        <span className="w-1.5 h-1.5 rounded-full bg-red-500" />
+        Cancelled
+      </span>
+    );
+  }
+
+  // Fallback
   return (
-    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium tracking-wide bg-[#6EE7B7]/15 text-[#6EE7B7] border border-[#6EE7B7]/35 shadow-[0_0_15px_rgba(110,231,183,0.12)]">
-      <span className="w-1.5 h-1.5 rounded-full bg-[#6EE7B7]" />
-      Delivered
+    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium tracking-wide bg-amber-100 text-amber-700 border border-amber-200">
+      <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse" />
+      Pending
     </span>
   );
 }

@@ -21,6 +21,7 @@ import type {
   DashboardProduct,
   EmirateName,
   OrderStatus,
+  DISPLAY_TO_DB,
 } from "./types";
 import { OrderStatusBadge } from "./StatusBadge";
 
@@ -35,7 +36,7 @@ interface OrdersTabProps {
     shippingAddress: string;
     emirate: EmirateName;
     status: OrderStatus;
-    productId: number;
+    productId: string;
     size: string;
     notes: string;
   }) => Promise<void>;
@@ -54,8 +55,10 @@ const EMIRATES: ("All" | EmirateName)[] = [
 const STATUSES: ("All" | OrderStatus)[] = [
   "All",
   "Pending",
+  "Paid",
   "Shipped",
   "Delivered",
+  "Cancelled",
 ];
 
 const DATE_RANGES = [
@@ -87,8 +90,8 @@ export function OrdersTab({
   const [shippingAddress, setShippingAddress] = useState("");
   const [selectedEmirate, setSelectedEmirate] = useState<EmirateName>("Dubai");
   const [selectedStatus, setSelectedStatus] = useState<OrderStatus>("Pending");
-  const [selectedProductId, setSelectedProductId] = useState<number>(
-    products[0]?.id ?? 1
+  const [selectedProductId, setSelectedProductId] = useState<string>(
+    products[0]?.sku ?? ""
   );
   const [selectedSize, setSelectedSize] = useState("M");
   const [orderNotes, setOrderNotes] = useState("");
@@ -181,6 +184,7 @@ export function OrdersTab({
   };
 
   const pendingCount = orders.filter((o) => o.status === "Pending").length;
+  const paidCount = orders.filter((o) => o.status === "Paid").length;
   const shippedCount = orders.filter((o) => o.status === "Shipped").length;
   const deliveredCount = orders.filter((o) => o.status === "Delivered").length;
 
@@ -224,6 +228,11 @@ export function OrdersTab({
             <span className="w-2 h-2 rounded-full bg-[#E87272]" />
             <span className="text-[#C4B5A6]/75">Pending:</span>
             <strong className="text-[#FAF5EF] tabular-nums">{pendingCount}</strong>
+          </div>
+          <div className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white/[0.03] border border-[#FAF5EF]/10 text-xs">
+            <span className="w-2 h-2 rounded-full bg-[#6EE7B7]" />
+            <span className="text-[#C4B5A6]/75">Paid:</span>
+            <strong className="text-[#FAF5EF] tabular-nums">{paidCount}</strong>
           </div>
           <div className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white/[0.03] border border-[#FAF5EF]/10 text-xs">
             <span className="w-2 h-2 rounded-full bg-[#D4AF37]" />
@@ -442,19 +451,47 @@ export function OrdersTab({
 
                   {/* Customer */}
                   <div className="lg:col-span-3 flex items-center gap-3 min-w-0">
-                    {primaryItem?.image && (
+                    {primaryItem?.image ? (
                       <img
                         src={primaryItem.image}
                         alt={primaryItem.name}
                         className="w-9 h-11 rounded-lg object-cover border border-[#FAF5EF]/15 shrink-0"
+                        onError={(e) => {
+                          (e.currentTarget as HTMLImageElement).style.display = "none";
+                          // Show initials fallback
+                          const initialsEl = (e.currentTarget as HTMLImageElement).nextElementSibling as HTMLElement;
+                          if (initialsEl && initialsEl.classList.contains("initials-fallback")) {
+                            initialsEl.style.display = "flex";
+                          }
+                        }}
                       />
+                    ) : null}
+                    {primaryItem?.image ? (
+                      <div
+                        className="initials-fallback w-9 h-11 rounded-lg flex items-center justify-center bg-black/30 border border-[#E87272]/50 shrink-0 text-xs font-medium text-[#E87272]"
+                        style={{ display: "none" }}
+                      >
+                        {primaryItem.sku
+                          .split('-')
+                          .map(s => s[0].toUpperCase())
+                          .join('')
+                          .slice(0, 2) || "??"}
+                      </div>
+                    ) : (
+                      <div className="w-9 h-11 rounded-lg flex items-center justify-center bg-black/30 border border-[#E87272]/50 shrink-0 text-xs font-medium text-[#E87272]">
+                        {primaryItem?.sku
+                          ?.split('-')
+                          .map(s => s[0].toUpperCase())
+                          .join('')
+                          .slice(0, 2) || "??"}
+                      </div>
                     )}
                     <div className="min-w-0">
                       <div className="text-sm font-medium text-[#FAF5EF] truncate">
                         {order.customerName}
                       </div>
                       <div className="text-[11px] text-[#C4B5A6]/60 truncate">
-                        {order.customerEmail}
+                        {order.customerPhone}
                       </div>
                     </div>
                   </div>
@@ -668,13 +705,13 @@ export function OrdersTab({
                       </label>
                       <select
                         value={selectedProductId}
-                        onChange={(e) => setSelectedProductId(Number(e.target.value))}
+                        onChange={(e) => setSelectedProductId(e.target.value)}
                         className="w-full px-3.5 py-2.5 rounded-xl bg-black/40 border border-[#FAF5EF]/15 text-xs text-[#FAF5EF] focus:border-[#E87272] focus:outline-none"
                       >
                         {products.map((p) => (
                           <option
-                            key={p.id}
-                            value={p.id}
+                            key={p.sku}
+                            value={p.sku}
                             className="bg-[#1A0A0C] text-[#FAF5EF]"
                           >
                             {p.name} — AED {p.price.toLocaleString()}

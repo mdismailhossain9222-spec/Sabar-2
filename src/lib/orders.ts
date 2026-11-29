@@ -1,84 +1,86 @@
 /**
- * Supabase order placement service.
- *
- * Falls back to localStorage when Supabase is not configured,
- * so the app works offline / before DB setup is complete.
+ * Order placement service — now calls Worker API endpoint.
+ * NO direct Supabase client usage from the browser.
+ * This is a temporary wrapper; Phase 3 will update callers to use the new response shape.
  */
-import { getSupabaseClient, isSupabaseConfigured } from "@/lib/supabase";
-import type { CurrencyCode, PlaceOrderInput, SupabaseOrderRow } from "@/data/shop";
 
 export type OrderResult =
-  | { ok: true; reference: string; orderId: string }
+  | { ok: true; reference: string; order_id?: string; token?: string; redirect_url?: string }
   | { ok: false; error: string };
 
-let pendingOrderId = 0; // fallback monotonically-increasing id
+export type PlaceOrderInput = {
+  fullName: string;
+  phone: string;
+  address: string;
+  emirate: string;
+  paymentMethod: string;
+  currency: string;
+  totalAed: number;
+  items: Array<{ productId: string; name: string; quantity: number; size: string }>;
+};
 
-async function placeOrderViaSupabase(input: PlaceOrderInput): Promise<OrderResult> {
-  const client = getSupabaseClient();
-  const reference = `SBR-${String(Date.now()).slice(-6)}`;
+/**
+ * Place an order via the Worker API (/api/create-payment).
+ * Maps the old PlaceOrderInput to the new API shape.
+ */
+export async function placeOrder(input: PlaceOrderInput): Promise<OrderResult> {
+  // Generate an idempotency key from the order details
+  const idempotencyKey = `ord-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
 
-  const itemsJson = input.items.map((item) => ({
-    product_id: item.productId,
-    name: item.name,
-    quantity: item.quantity,
-    size: item.size,
-  }));
+  // Map paymentMethod to new API method values
+  const methodMap: Record<string, "card" | "applepay" | "googlepay" | "cod"> = {
+    card: "card",
+    apple: "applepay",
+    google: "googlepay",
+    cod: "cod",
+  };
+  const method = methodMap[input.paymentMethod] || "card";
 
-  const { data, error } = await client.from("orders").insert({
-    reference,
-    customer_name: input.fullName.trim(),
-    customer_phone: input.phone.trim(),
-    customer_address: input.address.trim(),
-    customer_emirate: input.emirate,
-    payment_method: input.paymentMethod,
-    currency: input.currency,
-    total_aed: input.totalAed,
-    status: "pending" as const,
-    items_json: itemsJson,
-  }).select().single();
-
-  if (error) {
-    console.error("[Supabase] Order insert failed:", error.message);
-    return { ok: false, error: error.message };
-  }
-
-  const row = data as unknown as SupabaseOrderRow;
-  return { ok: true, reference, orderId: row.id };
-}
-
-async function placeOrderFallback(input: PlaceOrderInput): Promise<OrderResult> {
-  // Persist to localStorage so orders are visible during dev
   try {
-    const stored = JSON.parse(localStorage.getItem("sabr-orders-v1") ?? "[]") as SupabaseOrderRow[];
-    const reference = `SBR-${String(Date.now()).slice(-6)}`;
-    const order: SupabaseOrderRow = {
-      id: `fb-${++pendingOrderId}`,
-      reference,
-      customer_name: input.fullName.trim(),
-      customer_phone: input.phone.trim(),
-      customer_address: input.address.trim(),
-      customer_emirate: input.emirate,
-      payment_method: input.paymentMethod,
-      currency: input.currency,
-      total_aed: input.totalAed,
-      status: "pending",
-      items_json: input.items,
-      created_at: new Date().toISOString(),
+    const response = await fetch("/api/create-payment", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        method,
+        customer: {
+          name: input.fullName,
+          phone: input.phone,
+          address: input.address,
+          emirate: input.emirate,
+        },
+        cart: input.items.map(item => ({
+          productId: item.productId,
+          size: item.size,
+          quantity: item.quantity,
+        })),
+        idempotencyKey,
+      }),
+    });
+
+    if (!response.ok) {
+      const err = await response.json().catch(() => ({ error: "Unknown error" }));
+      return { ok: false, error: err.error || `Server error: ${response.status}` };
+    }
+
+    const data = await response.json();
+    return {
+      ok: true,
+      reference: data.reference || data.order_id,
+      order_id: data.order_id,
+      token: data.token,
+      redirect_url: data.redirect_url,
     };
-    localStorage.setItem("sabr-orders-v1", JSON.stringify([...stored, order]));
-    return { ok: true, reference, orderId: order.id };
-  } catch (e) {
-    return { ok: false, error: String(e) };
+  } catch (error) {
+    console.error("[Order] API call failed:", error);
+    return { ok: false, error: error instanceof Error ? error.message : "Network error" };
   }
 }
 
 /**
- * Place an order via Supabase, with a graceful local fallback.
- * Returns the reference code and internal order ID on success.
+ * Legacy function kept for compatibility — calls the new placeOrder above.
+ * @deprecated Use placeOrder() instead
  */
-export async function placeOrder(input: PlaceOrderInput): Promise<OrderResult> {
-  if (isSupabaseConfigured()) {
-    return placeOrderViaSupabase(input);
-  }
-  return placeOrderFallback(input);
+export async function placeOrderViaSupabase(input: PlaceOrderInput): Promise<OrderResult> {
+  console.warn("[Order] placeOrderViaSupabase is deprecated, using Worker API");
+  return placeOrder(input);
 }

@@ -1,0 +1,27 @@
+# ──────────────────────────────────────────────────────────────
+# Local Development Secrets for wrangler dev / npm run preview
+# Copy to .dev.vars and fill in real values.
+# NEVER commit .dev.vars to git (it's in .gitignore).
+# ──────────────────────────────────────────────────────────────
+
+# Stripe (get from https://dashboard.stripe.com/test/apikeys)
+STRIPE_SECRET_KEY=sk_test_...
+STRIPE_WEBHOOK_SECRET=whsec_...
+
+# Supabase (get from Project Settings → API)
+# The anon key is also in .env as VITE_SUPABASE_ANON_KEY
+SUPABASE_SERVICE_ROLE_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+
+# WhatsApp Cloud API (Meta Business Manager → WhatsApp → Configuration)
+WHATSAPP_ACCESS_TOKEN=EAA...
+WHATSAPP_PHONE_NUMBER_ID=1234567890
+WHATSAPP_TEMPLATE_NAME=order_confirmation
+WHATSAPP_TEMPLATE_LANGUAGE=en_US
+
+# NEW: Token secret for HMAC order access tokens (32+ bytes, base64url)
+# Generate with: node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"
+# Or use the helper in src/lib/token.ts: generateTestSecret()
+TOKEN_SECRET=your-32-byte-base64url-secret-here
+
+# Dashboard URL (for /admin redirect)
+VITE_DASHBOARD_URL=https://sabar-by-simran.vercel.app

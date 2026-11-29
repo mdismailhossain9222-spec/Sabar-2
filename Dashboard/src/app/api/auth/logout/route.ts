@@ -1,29 +1,23 @@
-import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
 export async function POST(request: NextRequest) {
-  const supabaseUrl = "https://ikakqivnebvhqcxpwoc.supabase.co";
-  const supabaseAnonKey = "sb_publishable_f9mI6FgCyJD6z-5r7_2p6w_S84TtSaN";
+  const response = NextResponse.json({ success: true });
 
-  if (!supabaseUrl || !supabaseAnonKey || supabaseUrl.includes("placeholder")) {
-    return NextResponse.json({ error: "Auth not configured" }, { status: 500 });
-  }
-
-  const supabase = createServerClient(supabaseUrl, supabaseAnonKey, {
-    cookies: {
-      get(name: string) {
-        return request.cookies.get(name)?.value;
-      },
-      set(name: string, value: string, options: CookieOptions) {
-        // Not needed for logout
-      },
-      remove(name: string, options: CookieOptions) {
-        // Not needed for logout
-      },
-    },
+  response.cookies.set("session_token", "", {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax",
+    maxAge: 0,
+    path: "/",
   });
 
-  await supabase.auth.signOut();
+  response.cookies.set("user_email", "", {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax",
+    maxAge: 0,
+    path: "/",
+  });
 
-  return NextResponse.json({ success: true });
+  return response;
 }

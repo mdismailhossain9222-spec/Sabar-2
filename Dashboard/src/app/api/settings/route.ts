@@ -1,7 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { isSupabaseConfigured } from "@/lib/supabase";
+import { requireSession } from "@/lib/require-session";
 
-export async function GET() {
+export async function GET(request: Request) {
+  // Verify session
+  const authError = await requireSession();
+  if (authError) return authError;
+
   try {
     if (!isSupabaseConfigured()) {
       return NextResponse.json({
@@ -10,7 +15,7 @@ export async function GET() {
           maisonName: "Sabr By Simran",
           creativeDirector: "Simran Kaur",
           atelierLocation: "Villa 14, Al Wasl Road, Jumeirah 1, Dubai, UAE",
-          conciergeEmail: "prive@sabrbysimran.ae",
+          conciergeEmail: "sabrbysimran@gmail.com",
           conciergePhone: "+971 4 589 2400",
           currency: "AED",
           complimentaryChauffeurThreshold: 3000,
@@ -29,7 +34,7 @@ export async function GET() {
         maisonName: "Sabr By Simran",
         creativeDirector: "Simran Kaur",
         atelierLocation: "Villa 14, Al Wasl Road, Jumeirah 1, Dubai, UAE",
-        conciergeEmail: "prive@sabrbysimran.ae",
+        conciergeEmail: "sabrbysimran@gmail.com",
         conciergePhone: "+971 4 589 2400",
         currency: "AED",
         complimentaryChauffeurThreshold: 3000,
@@ -45,7 +50,11 @@ export async function GET() {
   }
 }
 
-export async function PATCH(req: NextRequest) {
+export async function PATCH(req: Request) {
+  // Verify session
+  const authError = await requireSession();
+  if (authError) return authError;
+
   try {
     const body = await req.json();
     // Mock update for now

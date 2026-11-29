@@ -22,3 +22,4 @@ cf-token.txt
 
 .vercel
 .env*
+_originals/

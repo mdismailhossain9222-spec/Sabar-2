@@ -22,7 +22,7 @@ interface OrderDrawerProps {
   order: DashboardOrder | null;
   onClose: () => void;
   onUpdateOrder: (
-    orderId: number,
+    orderId: string,
     updates: { status?: OrderStatus; notes?: string; courierService?: string }
   ) => Promise<void>;
 }
@@ -173,7 +173,7 @@ export function OrderDrawer({ order, onClose, onUpdateOrder }: OrderDrawerProps)
                       {order.customerName}
                     </div>
                     <span className="inline-block mt-1 px-2.5 py-0.5 rounded-full text-[10px] uppercase tracking-[0.16em] bg-[#4A0E17] text-[#E87272] border border-[#E87272]/30">
-                      {order.emirate} • Privé Client
+                      {order.emirate} • Private Client
                     </span>
                   </div>
                 </div>
@@ -240,16 +240,28 @@ export function OrderDrawer({ order, onClose, onUpdateOrder }: OrderDrawerProps)
                 </div>
 
                 <div className="space-y-3">
-                  {order.items.map((item, i) => (
-                    <div
-                      key={`${item.sku}-${i}`}
-                      className="flex items-center gap-4 p-3.5 rounded-2xl bg-white/[0.03] border border-[#FAF5EF]/10 hover:border-[#FAF5EF]/20 transition-all"
-                    >
-                      <img
-                        src={item.image}
-                        alt={item.name}
-                        className="w-16 h-20 rounded-xl object-cover border border-[#FAF5EF]/15 shrink-0"
-                      />
+                  {order.items.map((item, i) => {
+                    const initials = item.sku
+                      .split('-')
+                      .map(s => s[0].toUpperCase())
+                      .join('')
+                      .slice(0, 2) || "??";
+                    return (
+                      <div
+                        key={`${item.sku}-${i}`}
+                        className="flex items-center gap-4 p-3.5 rounded-2xl bg-white/[0.03] border border-[#FAF5EF]/10 hover:border-[#FAF5EF]/20 transition-all"
+                      >
+                        {item.image ? (
+                          <img
+                            src={item.image}
+                            alt={item.name}
+                            className="w-16 h-20 rounded-xl object-cover border border-[#FAF5EF]/15 shrink-0"
+                          />
+                        ) : (
+                          <div className="w-16 h-20 rounded-xl flex items-center justify-center bg-black/30 border border-[#E87272]/50 shrink-0 text-xs font-medium text-[#E87272]">
+                            {initials}
+                          </div>
+                        )}
                       <div className="flex-1 min-w-0">
                         <div className="text-[10px] font-mono uppercase tracking-widest text-[#E87272]">
                           {item.sku}
@@ -282,7 +294,8 @@ export function OrderDrawer({ order, onClose, onUpdateOrder }: OrderDrawerProps)
                         )}
                       </div>
                     </div>
-                  ))}
+                  );
+                })}
                 </div>
               </div>
 

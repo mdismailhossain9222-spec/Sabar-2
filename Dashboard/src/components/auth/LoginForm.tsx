@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import { motion } from "framer-motion";
-import { Mail, ArrowRight } from "lucide-react";
+import { Mail, Lock, ArrowRight } from "lucide-react";
 
 interface LoginFormProps {
   onLoginSuccess: () => void;
@@ -10,6 +10,7 @@ interface LoginFormProps {
 
 export function LoginForm({ onLoginSuccess }: LoginFormProps) {
   const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -21,17 +22,30 @@ export function LoginForm({ onLoginSuccess }: LoginFormProps) {
       setError("Please enter your email");
       return;
     }
+    if (!password.trim()) {
+      setError("Please enter your password");
+      return;
+    }
 
     setIsLoading(true);
 
-    // Simple auth check for demo - no Supabase, just verify email
-    if (email.toLowerCase() === "mdismailhossain9222@gmail.com") {
-      // Set auth cookies directly for session management
-      document.cookie = "session_token=admin; path=/; max-age=3600";
-      document.cookie = "user_email=" + encodeURIComponent(email) + "; path=/; max-age=3600";
-      onLoginSuccess();
-    } else {
-      setError("Access denied. Email not authorized.");
+    try {
+      const response = await fetch("/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, password }),
+        credentials: "include",
+      });
+
+      if (response.ok) {
+        onLoginSuccess();
+      } else {
+        const data = await response.json().catch(() => ({ error: "Unknown error" }));
+        setError(data.error || "Invalid credentials. Please try again.");
+      }
+    } catch {
+      setError("Network error. Please try again.");
+    } finally {
       setIsLoading(false);
     }
   };
@@ -52,7 +66,7 @@ export function LoginForm({ onLoginSuccess }: LoginFormProps) {
             Dashboard Access
           </h1>
           <p className="mt-3 text-sm text-[#C4B5A6]/75 max-w-xs mx-auto">
-            Enter your authorized email to access the Sabr By Simran Admin Suite
+            Enter your credentials to access the Sabr By Simran Admin Suite
           </p>
         </div>
 
@@ -73,6 +87,28 @@ export function LoginForm({ onLoginSuccess }: LoginFormProps) {
                   setError(null);
                 }}
                 placeholder="you@sabarbysimran.ae"
+                disabled={isLoading}
+                className="w-full pl-12 pr-4 py-3.5 rounded-xl bg-black/45 border border-[#FAF5EF]/15 text-sm text-[#FAF5EF] placeholder-[#C4B5A6]/45 focus:border-[#E87272] focus:outline-none disabled:opacity-50"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label htmlFor="password" className="block text-[11px] uppercase tracking-wider text-[#C4B5A6]/80 mb-1.5">
+              Password
+            </label>
+            <div className="relative">
+              <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-[#C4B5A6]/60" strokeWidth={1.5} />
+              <input
+                id="password"
+                type="password"
+                autoComplete="current-password"
+                value={password}
+                onChange={(e) => {
+                  setPassword(e.target.value);
+                  setError(null);
+                }}
+                placeholder="••••••••"
                 disabled={isLoading}
                 className="w-full pl-12 pr-4 py-3.5 rounded-xl bg-black/45 border border-[#FAF5EF]/15 text-sm text-[#FAF5EF] placeholder-[#C4B5A6]/45 focus:border-[#E87272] focus:outline-none disabled:opacity-50"
               />

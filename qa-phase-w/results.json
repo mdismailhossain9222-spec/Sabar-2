@@ -1,0 +1,698 @@
+[
+  {
+    "device": "iPhone14",
+    "hamburgerButtonCount": 0,
+    "playButtonWindow": false,
+    "srcTimeline": [
+      {
+        "t": 45387,
+        "visibleSrc": "https://sabar-by-simran.vercel.app/videos/3-browser.mp4"
+      },
+      {
+        "t": 46408,
+        "visibleSrc": "https://sabar-by-simran.vercel.app/videos/1.mp4"
+      },
+      {
+        "t": 47428,
+        "visibleSrc": "https://sabar-by-simran.vercel.app/videos/1.mp4"
+      },
+      {
+        "t": 48445,
+        "visibleSrc": "https://sabar-by-simran.vercel.app/videos/1.mp4"
+      },
+      {
+        "t": 49474,
+        "visibleSrc": "https://sabar-by-simran.vercel.app/videos/1.mp4"
+      },
+      {
+        "t": 50492,
+        "visibleSrc": "https://sabar-by-simran.vercel.app/videos/1.mp4"
+      },
+      {
+        "t": 51505,
+        "visibleSrc": "https://sabar-by-simran.vercel.app/videos/1.mp4"
+      },
+      {
+        "t": 52526,
+        "visibleSrc": "https://sabar-by-simran.vercel.app/videos/1.mp4"
+      },
+      {
+        "t": 53545,
+        "visibleSrc": "https://sabar-by-simran.vercel.app/videos/1.mp4"
+      },
+      {
+        "t": 54563,
+        "visibleSrc": "https://sabar-by-simran.vercel.app/videos/1.mp4"
+      },
+      {
+        "t": 55579,
+        "visibleSrc": "https://sabar-by-simran.vercel.app/videos/1.mp4"
+      },
+      {
+        "t": 56591,
+        "visibleSrc": "https://sabar-by-simran.vercel.app/videos/2.mp4"
+      },
+      {
+        "t": 57596,
+        "visibleSrc": "https://sabar-by-simran.vercel.app/videos/2.mp4"
+      },
+      {
+        "t": 58603,
+        "visibleSrc": "https://sabar-by-simran.vercel.app/videos/2.mp4"
+      },
+      {
+        "t": 59616,
+        "visibleSrc": "https://sabar-by-simran.vercel.app/videos/2.mp4"
+      },
+      {
+        "t": 60632,
+        "visibleSrc": "https://sabar-by-simran.vercel.app/videos/2.mp4"
+      },
+      {
+        "t": 61651,
+        "visibleSrc": "https://sabar-by-simran.vercel.app/videos/2.mp4"
+      },
+      {
+        "t": 62662,
+        "visibleSrc": "https://sabar-by-simran.vercel.app/videos/2.mp4"
+      },
+      {
+        "t": 63678,
+        "visibleSrc": "https://sabar-by-simran.vercel.app/videos/2.mp4"
+      },
+      {
+        "t": 64696,
+        "visibleSrc": "https://sabar-by-simran.vercel.app/videos/2.mp4"
+      },
+      {
+        "t": 65717,
+        "visibleSrc": "https://sabar-by-simran.vercel.app/videos/2.mp4"
+      },
+      {
+        "t": 66726,
+        "visibleSrc": "https://sabar-by-simran.vercel.app/videos/2.mp4"
+      },
+      {
+        "t": 67741,
+        "visibleSrc": "https://sabar-by-simran.vercel.app/videos/2.mp4"
+      },
+      {
+        "t": 68754,
+        "visibleSrc": "https://sabar-by-simran.vercel.app/videos/2.mp4"
+      },
+      {
+        "t": 69759,
+        "visibleSrc": "https://sabar-by-simran.vercel.app/videos/3-browser.mp4"
+      },
+      {
+        "t": 70776,
+        "visibleSrc": "https://sabar-by-simran.vercel.app/videos/3-browser.mp4"
+      },
+      {
+        "t": 71786,
+        "visibleSrc": "https://sabar-by-simran.vercel.app/videos/3-browser.mp4"
+      },
+      {
+        "t": 72792,
+        "visibleSrc": "https://sabar-by-simran.vercel.app/videos/3-browser.mp4"
+      },
+      {
+        "t": 73809,
+        "visibleSrc": "https://sabar-by-simran.vercel.app/videos/3-browser.mp4"
+      },
+      {
+        "t": 74822,
+        "visibleSrc": "https://sabar-by-simran.vercel.app/videos/3-browser.mp4"
+      },
+      {
+        "t": 75827,
+        "visibleSrc": "https://sabar-by-simran.vercel.app/videos/3-browser.mp4"
+      },
+      {
+        "t": 76838,
+        "visibleSrc": "https://sabar-by-simran.vercel.app/videos/3-browser.mp4"
+      },
+      {
+        "t": 77855,
+        "visibleSrc": "https://sabar-by-simran.vercel.app/videos/3-browser.mp4"
+      },
+      {
+        "t": 78858,
+        "visibleSrc": "https://sabar-by-simran.vercel.app/videos/3-browser.mp4"
+      },
+      {
+        "t": 79873,
+        "visibleSrc": "https://sabar-by-simran.vercel.app/videos/3-browser.mp4"
+      },
+      {
+        "t": 80891,
+        "visibleSrc": "https://sabar-by-simran.vercel.app/videos/1.mp4"
+      },
+      {
+        "t": 81901,
+        "visibleSrc": "https://sabar-by-simran.vercel.app/videos/1.mp4"
+      },
+      {
+        "t": 82914,
+        "visibleSrc": "https://sabar-by-simran.vercel.app/videos/1.mp4"
+      },
+      {
+        "t": 83918,
+        "visibleSrc": "https://sabar-by-simran.vercel.app/videos/1.mp4"
+      },
+      {
+        "t": 84936,
+        "visibleSrc": "https://sabar-by-simran.vercel.app/videos/1.mp4"
+      }
+    ],
+    "interClipGapMs": 1021,
+    "allThreeSeenIn40s": true,
+    "pageerrors": [],
+    "samples": [
+      {
+        "t": 0,
+        "states": [
+          {
+            "src": "https://sabar-by-simran.vercel.app/videos/3-browser.mp4",
+            "paused": true,
+            "currentTime": 0,
+            "className": "absolute inset-0 h-full w-full object-cover object-center opacity-0",
+            "computedOpacity": 0
+          }
+        ]
+      },
+      {
+        "t": 145,
+        "states": [
+          {
+            "src": "https://sabar-by-simran.vercel.app/videos/3-browser.mp4",
+            "paused": true,
+            "currentTime": 0,
+            "className": "absolute inset-0 h-full w-full object-cover object-center opacity-0",
+            "computedOpacity": 0
+          }
+        ]
+      },
+      {
+        "t": 271,
+        "states": [
+          {
+            "src": "https://sabar-by-simran.vercel.app/videos/3-browser.mp4",
+            "paused": true,
+            "currentTime": 0,
+            "className": "absolute inset-0 h-full w-full object-cover object-center opacity-0",
+            "computedOpacity": 0
+          }
+        ]
+      },
+      {
+        "t": 396,
+        "states": [
+          {
+            "src": "https://sabar-by-simran.vercel.app/videos/3-browser.mp4",
+            "paused": true,
+            "currentTime": 0,
+            "className": "absolute inset-0 h-full w-full object-cover object-center opacity-0",
+            "computedOpacity": 0
+          }
+        ]
+      },
+      {
+        "t": 978,
+        "states": [
+          {
+            "src": "https://sabar-by-simran.vercel.app/videos/3-browser.mp4",
+            "paused": true,
+            "currentTime": 0,
+            "className": "absolute inset-0 h-full w-full object-cover object-center opacity-0",
+            "computedOpacity": 0
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "device": "Pixel5",
+    "hamburgerButtonCount": 0,
+    "playButtonWindow": false,
+    "srcTimeline": [
+      {
+        "t": 44291,
+        "visibleSrc": "https://sabar-by-simran.vercel.app/videos/1.mp4"
+      },
+      {
+        "t": 45305,
+        "visibleSrc": "https://sabar-by-simran.vercel.app/videos/1.mp4"
+      },
+      {
+        "t": 46313,
+        "visibleSrc": "https://sabar-by-simran.vercel.app/videos/1.mp4"
+      },
+      {
+        "t": 47325,
+        "visibleSrc": "https://sabar-by-simran.vercel.app/videos/1.mp4"
+      },
+      {
+        "t": 48331,
+        "visibleSrc": "https://sabar-by-simran.vercel.app/videos/1.mp4"
+      },
+      {
+        "t": 49336,
+        "visibleSrc": "https://sabar-by-simran.vercel.app/videos/1.mp4"
+      },
+      {
+        "t": 50341,
+        "visibleSrc": "https://sabar-by-simran.vercel.app/videos/1.mp4"
+      },
+      {
+        "t": 51344,
+        "visibleSrc": "https://sabar-by-simran.vercel.app/videos/2.mp4"
+      },
+      {
+        "t": 52351,
+        "visibleSrc": "https://sabar-by-simran.vercel.app/videos/2.mp4"
+      },
+      {
+        "t": 53357,
+        "visibleSrc": "https://sabar-by-simran.vercel.app/videos/2.mp4"
+      },
+      {
+        "t": 54360,
+        "visibleSrc": "https://sabar-by-simran.vercel.app/videos/2.mp4"
+      },
+      {
+        "t": 55375,
+        "visibleSrc": "https://sabar-by-simran.vercel.app/videos/2.mp4"
+      },
+      {
+        "t": 56379,
+        "visibleSrc": "https://sabar-by-simran.vercel.app/videos/2.mp4"
+      },
+      {
+        "t": 57385,
+        "visibleSrc": "https://sabar-by-simran.vercel.app/videos/2.mp4"
+      },
+      {
+        "t": 58402,
+        "visibleSrc": "https://sabar-by-simran.vercel.app/videos/2.mp4"
+      },
+      {
+        "t": 59407,
+        "visibleSrc": "https://sabar-by-simran.vercel.app/videos/2.mp4"
+      },
+      {
+        "t": 60416,
+        "visibleSrc": "https://sabar-by-simran.vercel.app/videos/2.mp4"
+      },
+      {
+        "t": 61421,
+        "visibleSrc": "https://sabar-by-simran.vercel.app/videos/2.mp4"
+      },
+      {
+        "t": 62428,
+        "visibleSrc": "https://sabar-by-simran.vercel.app/videos/2.mp4"
+      },
+      {
+        "t": 63434,
+        "visibleSrc": "https://sabar-by-simran.vercel.app/videos/2.mp4"
+      },
+      {
+        "t": 64438,
+        "visibleSrc": "https://sabar-by-simran.vercel.app/videos/3-browser.mp4"
+      },
+      {
+        "t": 65440,
+        "visibleSrc": "https://sabar-by-simran.vercel.app/videos/3-browser.mp4"
+      },
+      {
+        "t": 66453,
+        "visibleSrc": "https://sabar-by-simran.vercel.app/videos/3-browser.mp4"
+      },
+      {
+        "t": 67469,
+        "visibleSrc": "https://sabar-by-simran.vercel.app/videos/3-browser.mp4"
+      },
+      {
+        "t": 68482,
+        "visibleSrc": "https://sabar-by-simran.vercel.app/videos/3-browser.mp4"
+      },
+      {
+        "t": 69489,
+        "visibleSrc": "https://sabar-by-simran.vercel.app/videos/3-browser.mp4"
+      },
+      {
+        "t": 70496,
+        "visibleSrc": "https://sabar-by-simran.vercel.app/videos/3-browser.mp4"
+      },
+      {
+        "t": 71505,
+        "visibleSrc": "https://sabar-by-simran.vercel.app/videos/3-browser.mp4"
+      },
+      {
+        "t": 72507,
+        "visibleSrc": "https://sabar-by-simran.vercel.app/videos/3-browser.mp4"
+      },
+      {
+        "t": 73521,
+        "visibleSrc": "https://sabar-by-simran.vercel.app/videos/3-browser.mp4"
+      },
+      {
+        "t": 74529,
+        "visibleSrc": "https://sabar-by-simran.vercel.app/videos/1.mp4"
+      },
+      {
+        "t": 75538,
+        "visibleSrc": "https://sabar-by-simran.vercel.app/videos/1.mp4"
+      },
+      {
+        "t": 76554,
+        "visibleSrc": "https://sabar-by-simran.vercel.app/videos/1.mp4"
+      },
+      {
+        "t": 77565,
+        "visibleSrc": "https://sabar-by-simran.vercel.app/videos/1.mp4"
+      },
+      {
+        "t": 78569,
+        "visibleSrc": "https://sabar-by-simran.vercel.app/videos/1.mp4"
+      },
+      {
+        "t": 79584,
+        "visibleSrc": "https://sabar-by-simran.vercel.app/videos/1.mp4"
+      },
+      {
+        "t": 80598,
+        "visibleSrc": "https://sabar-by-simran.vercel.app/videos/1.mp4"
+      },
+      {
+        "t": 81607,
+        "visibleSrc": "https://sabar-by-simran.vercel.app/videos/1.mp4"
+      },
+      {
+        "t": 82611,
+        "visibleSrc": "https://sabar-by-simran.vercel.app/videos/1.mp4"
+      },
+      {
+        "t": 83625,
+        "visibleSrc": "https://sabar-by-simran.vercel.app/videos/2.mp4"
+      }
+    ],
+    "interClipGapMs": 1003,
+    "allThreeSeenIn40s": true,
+    "pageerrors": [],
+    "samples": [
+      {
+        "t": 0,
+        "states": [
+          {
+            "src": "https://sabar-by-simran.vercel.app/videos/3-browser.mp4",
+            "paused": true,
+            "currentTime": 0,
+            "className": "absolute inset-0 h-full w-full object-cover object-center opacity-0",
+            "computedOpacity": 0
+          }
+        ]
+      },
+      {
+        "t": 136,
+        "states": [
+          {
+            "src": "https://sabar-by-simran.vercel.app/videos/3-browser.mp4",
+            "paused": true,
+            "currentTime": 0,
+            "className": "absolute inset-0 h-full w-full object-cover object-center opacity-0",
+            "computedOpacity": 0
+          }
+        ]
+      },
+      {
+        "t": 240,
+        "states": [
+          {
+            "src": "https://sabar-by-simran.vercel.app/videos/3-browser.mp4",
+            "paused": false,
+            "currentTime": 0.03401,
+            "className": "absolute inset-0 h-full w-full object-cover object-center opacity-0",
+            "computedOpacity": 0
+          }
+        ]
+      },
+      {
+        "t": 343,
+        "states": [
+          {
+            "src": "https://sabar-by-simran.vercel.app/videos/3-browser.mp4",
+            "paused": false,
+            "currentTime": 0.138197,
+            "className": "absolute inset-0 h-full w-full object-cover object-center opacity-0",
+            "computedOpacity": 0
+          }
+        ]
+      },
+      {
+        "t": 447,
+        "states": [
+          {
+            "src": "https://sabar-by-simran.vercel.app/videos/3-browser.mp4",
+            "paused": false,
+            "currentTime": 0.227519,
+            "className": "absolute inset-0 h-full w-full object-cover object-center opacity-0",
+            "computedOpacity": 0
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "device": "Desktop",
+    "hamburgerButtonCount": 0,
+    "playButtonWindow": false,
+    "srcTimeline": [
+      {
+        "t": 44432,
+        "visibleSrc": "https://sabar-by-simran.vercel.app/videos/1.mp4"
+      },
+      {
+        "t": 45441,
+        "visibleSrc": "https://sabar-by-simran.vercel.app/videos/1.mp4"
+      },
+      {
+        "t": 46448,
+        "visibleSrc": "https://sabar-by-simran.vercel.app/videos/1.mp4"
+      },
+      {
+        "t": 47464,
+        "visibleSrc": "https://sabar-by-simran.vercel.app/videos/1.mp4"
+      },
+      {
+        "t": 48477,
+        "visibleSrc": "https://sabar-by-simran.vercel.app/videos/1.mp4"
+      },
+      {
+        "t": 49484,
+        "visibleSrc": "https://sabar-by-simran.vercel.app/videos/1.mp4"
+      },
+      {
+        "t": 50495,
+        "visibleSrc": "https://sabar-by-simran.vercel.app/videos/1.mp4"
+      },
+      {
+        "t": 51510,
+        "visibleSrc": "https://sabar-by-simran.vercel.app/videos/2.mp4"
+      },
+      {
+        "t": 52521,
+        "visibleSrc": "https://sabar-by-simran.vercel.app/videos/2.mp4"
+      },
+      {
+        "t": 53527,
+        "visibleSrc": "https://sabar-by-simran.vercel.app/videos/2.mp4"
+      },
+      {
+        "t": 54539,
+        "visibleSrc": "https://sabar-by-simran.vercel.app/videos/2.mp4"
+      },
+      {
+        "t": 55547,
+        "visibleSrc": "https://sabar-by-simran.vercel.app/videos/2.mp4"
+      },
+      {
+        "t": 56554,
+        "visibleSrc": "https://sabar-by-simran.vercel.app/videos/2.mp4"
+      },
+      {
+        "t": 57566,
+        "visibleSrc": "https://sabar-by-simran.vercel.app/videos/2.mp4"
+      },
+      {
+        "t": 58569,
+        "visibleSrc": "https://sabar-by-simran.vercel.app/videos/2.mp4"
+      },
+      {
+        "t": 59578,
+        "visibleSrc": "https://sabar-by-simran.vercel.app/videos/2.mp4"
+      },
+      {
+        "t": 60596,
+        "visibleSrc": "https://sabar-by-simran.vercel.app/videos/2.mp4"
+      },
+      {
+        "t": 61599,
+        "visibleSrc": "https://sabar-by-simran.vercel.app/videos/2.mp4"
+      },
+      {
+        "t": 62608,
+        "visibleSrc": "https://sabar-by-simran.vercel.app/videos/2.mp4"
+      },
+      {
+        "t": 63615,
+        "visibleSrc": "https://sabar-by-simran.vercel.app/videos/3-browser.mp4"
+      },
+      {
+        "t": 64655,
+        "visibleSrc": "https://sabar-by-simran.vercel.app/videos/3-browser.mp4"
+      },
+      {
+        "t": 65672,
+        "visibleSrc": "https://sabar-by-simran.vercel.app/videos/3-browser.mp4"
+      },
+      {
+        "t": 66692,
+        "visibleSrc": "https://sabar-by-simran.vercel.app/videos/3-browser.mp4"
+      },
+      {
+        "t": 67706,
+        "visibleSrc": "https://sabar-by-simran.vercel.app/videos/3-browser.mp4"
+      },
+      {
+        "t": 68715,
+        "visibleSrc": "https://sabar-by-simran.vercel.app/videos/3-browser.mp4"
+      },
+      {
+        "t": 69732,
+        "visibleSrc": "https://sabar-by-simran.vercel.app/videos/3-browser.mp4"
+      },
+      {
+        "t": 70744,
+        "visibleSrc": "https://sabar-by-simran.vercel.app/videos/3-browser.mp4"
+      },
+      {
+        "t": 71754,
+        "visibleSrc": "https://sabar-by-simran.vercel.app/videos/3-browser.mp4"
+      },
+      {
+        "t": 72762,
+        "visibleSrc": "https://sabar-by-simran.vercel.app/videos/3-browser.mp4"
+      },
+      {
+        "t": 73779,
+        "visibleSrc": "https://sabar-by-simran.vercel.app/videos/1.mp4"
+      },
+      {
+        "t": 74787,
+        "visibleSrc": "https://sabar-by-simran.vercel.app/videos/1.mp4"
+      },
+      {
+        "t": 75792,
+        "visibleSrc": "https://sabar-by-simran.vercel.app/videos/1.mp4"
+      },
+      {
+        "t": 76809,
+        "visibleSrc": "https://sabar-by-simran.vercel.app/videos/1.mp4"
+      },
+      {
+        "t": 77820,
+        "visibleSrc": "https://sabar-by-simran.vercel.app/videos/1.mp4"
+      },
+      {
+        "t": 78831,
+        "visibleSrc": "https://sabar-by-simran.vercel.app/videos/1.mp4"
+      },
+      {
+        "t": 79845,
+        "visibleSrc": "https://sabar-by-simran.vercel.app/videos/1.mp4"
+      },
+      {
+        "t": 80853,
+        "visibleSrc": "https://sabar-by-simran.vercel.app/videos/1.mp4"
+      },
+      {
+        "t": 81870,
+        "visibleSrc": "https://sabar-by-simran.vercel.app/videos/1.mp4"
+      },
+      {
+        "t": 82872,
+        "visibleSrc": "https://sabar-by-simran.vercel.app/videos/2.mp4"
+      },
+      {
+        "t": 83877,
+        "visibleSrc": "https://sabar-by-simran.vercel.app/videos/2.mp4"
+      }
+    ],
+    "interClipGapMs": 1015,
+    "allThreeSeenIn40s": true,
+    "pageerrors": [],
+    "samples": [
+      {
+        "t": 0,
+        "states": [
+          {
+            "src": "https://sabar-by-simran.vercel.app/videos/3-browser.mp4",
+            "paused": true,
+            "currentTime": 0,
+            "className": "absolute inset-0 h-full w-full object-cover object-center opacity-0",
+            "computedOpacity": 0
+          }
+        ]
+      },
+      {
+        "t": 141,
+        "states": [
+          {
+            "src": "https://sabar-by-simran.vercel.app/videos/3-browser.mp4",
+            "paused": true,
+            "currentTime": 0,
+            "className": "absolute inset-0 h-full w-full object-cover object-center opacity-0",
+            "computedOpacity": 0
+          }
+        ]
+      },
+      {
+        "t": 249,
+        "states": [
+          {
+            "src": "https://sabar-by-simran.vercel.app/videos/3-browser.mp4",
+            "paused": false,
+            "currentTime": 0.015932,
+            "className": "absolute inset-0 h-full w-full object-cover object-center opacity-0",
+            "computedOpacity": 0
+          }
+        ]
+      },
+      {
+        "t": 352,
+        "states": [
+          {
+            "src": "https://sabar-by-simran.vercel.app/videos/3-browser.mp4",
+            "paused": false,
+            "currentTime": 0.119214,
+            "className": "absolute inset-0 h-full w-full object-cover object-center opacity-0",
+            "computedOpacity": 0
+          }
+        ]
+      },
+      {
+        "t": 459,
+        "states": [
+          {
+            "src": "https://sabar-by-simran.vercel.app/videos/3-browser.mp4",
+            "paused": false,
+            "currentTime": 0.225163,
+            "className": "absolute inset-0 h-full w-full object-cover object-center opacity-0",
+            "computedOpacity": 0
+          }
+        ]
+      }
+    ]
+  }
+]
