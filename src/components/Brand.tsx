@@ -69,28 +69,32 @@ type WordmarkProps = {
   ariaLabel?: string;
 };
 
-const logoSizes = {
-  sm: "h-7 w-auto max-w-[100px]",
-  md: "h-9 w-auto max-w-[140px]",
-  lg: "h-12 w-auto max-w-[180px]",
-};
-
 export function Wordmark({
   className = "",
   size = "md",
   href = "#home",
-  ariaLabel = "Sabr by Simran â€” home",
+  ariaLabel = "Sabr by Simran — home",
 }: WordmarkProps) {
-  const s = logoSizes[size];
-  const isDarkBackground = className.includes("navbar") || className.includes("nav-pill") || className.includes("bg-maroon") || className.includes("dark") || true; // Simplified for testing
-  const logoClass = `${s} select-none transition-transform duration-500 group-hover:rotate-[-3deg] ${isDarkBackground ? 'filter invert brightness-150 sepia hue-rotate-270 saturate-150 contrast-125' : ''}`;
   return (
     <a
       href={href}
       aria-label={ariaLabel}
       className={`group inline-flex items-center ${className}`}
     >
-      <img src="/logo-new.png" alt="Sabr by Simran" className="h-10 w-auto object-contain" />
+      <div
+        className="shrink-0 overflow-hidden flex items-center justify-center h-full w-full"
+        style={{
+          width: size === "sm" ? "100px" : size === "md" ? "150px" : "200px",
+          height: size === "sm" ? "44px" : size === "md" ? "72px" : "72px",
+        }}
+      >
+        <img
+          src="/logo-new.png"
+          alt="Sabr by Simran"
+          className="h-full w-full object-cover object-center"
+          draggable={false}
+        />
+      </div>
     </a>
   );
 }

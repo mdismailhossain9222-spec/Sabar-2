@@ -6,7 +6,7 @@
 } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { useCart } from "@/contexts/CartContext";
-import { FlamingoMark, Wordmark } from "@/components/Brand";
+import { Wordmark } from "@/components/Brand";
 import {
   ArrowUpRight,
   BagIcon,
@@ -24,8 +24,9 @@ import {
   WhatsAppIcon,
 } from "@/components/Icons";
 import { PRODUCTS, formatMoney } from "@/data/shop";
-import { getSizeChart, sizeChartHeaders, renderRow, SIZE_CHART_NOTE, productIdsWithCharts, SizeChartRow, CocoSizeChartRow } from "@/data/size-chart";
+import { getSizeChart, SIZE_CHART_NOTE, productIdsWithCharts, SizeChartRow, CocoSizeChartRow } from "@/data/size-chart";
 import { Reveal } from "@/components/Reveal";
+import { createPortal } from "react-dom";
 
 type ToastMessage = { id: number; message: string; action?: "bag" };
 
@@ -47,6 +48,7 @@ const GALLERY_IMAGES: Record<string, string[]> = {
     "/the-espresso-1.jpg",
     "/the-espresso-2.jpg",
     "/the-espresso-3.jpg",
+    "/the-espresso-4.jpg",
   ],
   "coco": [
     "/the-coco-4.jpg",
@@ -80,22 +82,34 @@ export default function ProductDetail() {
   const images = useMemo(() => GALLERY_IMAGES[id ?? ""] ?? [product?.image].filter(Boolean), [id, product?.image]);
   const price = product ? formatMoney(product.price, currency) : "";
 
-  // Size chart data - wire from size-chart.ts
-  const productChartData = useMemo(() => {
-    if (!product?.id) return { headers: [], rows: [] };
-    const chart = getSizeChart(product.id);
-    if (!chart) return { headers: [], rows: [] };
-    if (chart.length > 0 && "waist" in chart[0]) {
-      // Coco format
-      const rows = chart.map((row) => renderRow(row as CocoSizeChartRow));
-      return { headers: sizeChartHeaders.coco, rows };
+  // Size chart columns - dynamic per product; never render a column whose values are all "—"
+  const chartColumns = useMemo(() => {
+    const chart = product?.id ? getSizeChart(product.id) : undefined;
+    if (!chart || chart.length === 0) {
+      return { hasSleeve: false, headers: [] as string[], rows: [] as string[][] };
     }
-    // Standard format
-    const rows = chart.map((row) => renderRow(row as SizeChartRow));
-    return { headers: sizeChartHeaders.eclat, rows };
+    const isCoco = "waist" in chart[0];
+    const defs: Array<{ label: string; get: (row: SizeChartRow | CocoSizeChartRow) => string }> = isCoco
+      ? [
+          { label: "SIZE", get: (r) => r.size },
+          { label: "CHEST", get: (r) => String((r as CocoSizeChartRow).chest) },
+          { label: "WAIST", get: (r) => String((r as CocoSizeChartRow).waist) },
+          { label: "LENGTH", get: (r) => String((r as CocoSizeChartRow).length) },
+        ]
+      : [
+          { label: "SIZE", get: (r) => r.size },
+          { label: "CHEST", get: (r) => String((r as SizeChartRow).chest) },
+          { label: "LENGTH", get: (r) => String((r as SizeChartRow).length) },
+          { label: "SLEEVE", get: (r) => String((r as SizeChartRow).sleevesLength) },
+          { label: "ARM HOLE", get: (r) => String((r as SizeChartRow).armHole) },
+        ];
+    const keep = defs.filter((d) => d.label === "SIZE" || chart.some((row) => d.get(row) !== "—"));
+    return {
+      hasSleeve: keep.some((d) => d.label === "SLEEVE"),
+      headers: keep.map((d) => d.label),
+      rows: chart.map((row) => keep.map((d) => d.get(row))),
+    };
   }, [product?.id]);
-  const productChartHeaders = useMemo(() => sizeChartHeaders[product?.id ?? ""] ?? [], [product?.id]);
-  const productChartRows = useMemo(() => productChartData?.rows ?? [], [productChartData]);
 
   useEffect(() => {
     if (!product) {
@@ -115,7 +129,7 @@ export default function ProductDetail() {
     }
     setIsAdding(true);
     addToCart(product, selectedSize);
-    notify(`Added to bag â€” ${product.name}`, "bag");
+    notify(`Added to bag - ${product.name}`, "bag");
     openCart();
     setTimeout(() => setIsAdding(false), 300);
   };
@@ -129,6 +143,104 @@ export default function ProductDetail() {
     setTimeout(() => navigate("/checkout"), 50);
   };
 
+  // Size Chart Modal Component (ported to document.body)
+  const SizeChartModal = ({
+    isOpen,
+    onClose,
+    product,
+    chartColumns,
+    selectedSize,
+  }: {
+    isOpen: boolean;
+    onClose: () => void;
+    product: { name: string; id: string };
+    chartColumns: { hasSleeve: boolean; headers: string[]; rows: string[][] };
+    selectedSize: string | null;
+  }) => {
+    if (!isOpen) return null;
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+
+    useEffect(() => {
+      window.addEventListener("keydown", handleKeyDown);
+      document.body.style.overflow = "hidden";
+      return () => {
+        window.removeEventListener("keydown", handleKeyDown);
+        document.body.style.overflow = "";
+      };
+    }, [isOpen]);
+
+    return createPortal(
+      <div
+        className="fixed inset-0 z-[200] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="size-chart-title"
+        onClick={(e) => {
+          if (e.target === e.currentTarget) onClose();
+        }}
+      >
+        <div className="relative w-full max-w-4xl overflow-hidden rounded-2xl border border-[#4A0E17]/30 bg-[#4A0E17]/95 p-6 sm:p-8 shadow-[0_35px_100px_-30px_rgba(44,28,35,0.65)] backdrop-blur-2xl max-h-[90vh] flex flex-col">
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close size guide"
+            className="absolute right-4 top-4 z-10 flex h-10 w-10 items-center justify-center rounded-full border border-white/70 bg-[#4A0E17]/75 text-[#FAF5EF] shadow-liquid backdrop-blur-md transition-transform duration-300 hover:rotate-90 hover:bg-[#FAF5EF]"
+          >
+            <CloseIcon className="h-4 w-4" />
+          </button>
+          <h2
+            id="size-chart-title"
+            className="editorial-heading pr-14 text-xl sm:text-2xl leading-tight font-serif text-[#FAF5EF]"
+          >
+            {product.name} — Size Guide
+          </h2>
+          <p className="mt-2 text-[12px] tracking-[0.08em] text-[#FAF5EF]/50">{SIZE_CHART_NOTE}</p>
+          <div className="mt-6 flex-1 overflow-y-auto overflow-x-auto -mx-1 px-1">
+            <table className="w-full min-w-[360px] table-auto text-sm text-[#FAF5EF]/80">
+              <thead className="sticky top-0 z-10">
+                <tr className="border-b border-white/10">
+                  {chartColumns.headers.map((h, i) => (
+                    <th
+                      key={h}
+                      className={`pb-3 text-[10px] font-semibold uppercase tracking-[0.14em] text-[#FAF5EF]/50 ${i === 0 ? "text-left" : "px-2 text-center"} sticky left-0 bg-[#4A0E17]/95 backdrop-blur-sm`}
+                    >
+                      {h}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {chartColumns.rows.map((row, i) => (
+                  <tr
+                    key={i}
+                    className={`${i < chartColumns.rows.length - 1 ? "border-b border-white/10" : ""} ${selectedSize === row[0] ? "bg-[#E87272]/10" : ""}`}
+                  >
+                    <th scope="row" className="py-3.5 text-left font-serif text-[15px] font-normal text-[#FAF5EF] sticky left-0 bg-[#4A0E17]/95 backdrop-blur-sm">
+                      {row[0]}
+                    </th>
+                    {row.slice(1).map((cell, j) => (
+                      <td key={j} className="px-2 py-3.5 text-center text-sm whitespace-nowrap">
+                        {cell}
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          {chartColumns.hasSleeve && (
+            <p className="mt-4 text-[11px] italic text-[#FAF5EF]/45">Sleeve length includes feather trim.</p>
+          )}
+          <p className="mt-8 text-[9px] text-[#FAF5EF]/45">For personal fitting advice, contact our Dubai stylists.</p>
+        </div>
+      </div>,
+      document.body
+    );
+  };
+
   return (
     <div id="product-detail" className="relative min-h-screen overflow-x-hidden bg-[#4A0E17] text-[#FAF5EF]">
       <a
@@ -138,7 +250,7 @@ export default function ProductDetail() {
         Skip to content
       </a>
 
-      {/* PRELOADER â€” handled by LoadingScreen at App level, this is a fallback */}
+      {/* PRELOADER — handled by LoadingScreen at App level, this is a fallback */}
       <div
         role="status"
         aria-live="polite"
@@ -178,10 +290,10 @@ export default function ProductDetail() {
       <header className="fixed inset-x-0 z-50 px-3 top-3.5 sm:px-5 sm:top-5">
         <nav aria-label="Primary navigation" className="liquid-glass-nav relative z-50 mx-auto flex max-w-[1240px] items-center justify-between gap-3 rounded-full px-3 py-2.5 sm:px-5 lg:px-6">
           <span className="shrink-0 md:hidden">
-            <Wordmark size="sm" ariaLabel="Sabr by Simran â€” return to top" />
+            <Wordmark size="sm" ariaLabel="Sabr by Simran - return to top" />
           </span>
           <span className="hidden shrink-0 md:block">
-            <Wordmark size="md" ariaLabel="Sabr by Simran â€” return to top" />
+            <Wordmark size="md" ariaLabel="Sabr by Simran - return to top" />
           </span>
 
           <div className="hidden flex-1 items-center justify-center gap-8 md:flex lg:gap-11">
@@ -246,7 +358,7 @@ export default function ProductDetail() {
             </Reveal>
 
             <div className="grid gap-8 lg:grid-cols-[55%_45%] lg:items-start lg:gap-12 xl:gap-16">
-              {/* LEFT â€” GALLERY (55%) */}
+              {/* LEFT — GALLERY (55%) */}
               <Reveal variant="fade" className="relative">
                 <div className="relative aspect-[4/5] overflow-hidden rounded-xl">
                   {/* Main image with red background for first image (except Eclat) */}
@@ -269,7 +381,7 @@ export default function ProductDetail() {
                     )}
                   </div>
 
-                  {/* Thumbnail strip â€” premium styling */}
+                  {/* Thumbnail strip — premium styling */}
                   <div className="absolute bottom-0 left-1/2 -translate-x-1/2 mb-6 flex gap-3">
                     {images.map((img, idx) => (
                       <button
@@ -298,7 +410,7 @@ export default function ProductDetail() {
                     ))}
                   </div>
 
-                  {/* Nav arrows â€” refined */}
+                  {/* Nav arrows — refined */}
                   {images.length > 1 && (
                     <>
                       <button
@@ -320,31 +432,15 @@ export default function ProductDetail() {
                     </>
                   )}
 
-                  {/* Counter â€” refined */}
+                  {/* Counter — refined */}
                   <span className="absolute right-5 top-5 z-10 px-3.5 py-1.5 text-[7px] font-bold uppercase tracking-[0.16em] text-[#FAF5EF]/90 backdrop-blur-sm bg-[#4A0E17]/80 border border-[#FAF5EF]/10 rounded-full">
                     {selectedImage + 1} / {images.length}
                   </span>
                 </div>
 
-                {/* Product meta badges â€” refined */}
-                <div className="mt-5 flex flex-wrap items-center gap-2.5">
-                  <span className="px-4 py-1.5 text-[7px] font-bold uppercase tracking-[0.14em] text-[#FAF5EF]/70 bg-[#FAF5EF]/10 border border-[#4A0E17]/20 rounded-full backdrop-blur-sm">
-                    {product.category}
-                  </span>
-                  {product.badge && (
-                    <span className="rounded-full bg-[#9EB79B] px-3 py-1.5 text-[7px] font-bold uppercase tracking-[0.14em] text-[#FAF5EF] shadow-[0_2px_8px_-2px_rgba(158,183,155,0.4)]">
-                      {product.badge}
-                    </span>
-                  )}
-                  {product.microcopy && (
-                    <span className="rounded-full border border-[#FAF5EF]/20 bg-[#4A0E17]/70 px-3 py-1.5 text-[6px] font-medium tracking-[0.12em] text-[#FAF5EF]/85 backdrop-blur-md">
-                      {product.microcopy}
-                    </span>
-                  )}
-                </div>
               </Reveal>
 
-              {/* RIGHT â€” DETAILS (45%, sticky) */}
+              {/* RIGHT — DETAILS (45%, sticky) */}
               <Reveal delay={120} variant="fade" className="relative">
                 <div className="relative lg:sticky lg:top-24 px-4 sm:px-0">
                   <div
@@ -365,14 +461,14 @@ export default function ProductDetail() {
 
                     <div className="mt-5 flex flex-wrap items-baseline gap-x-4 gap-y-1">
                       <p className="text-4xl sm:text-5xl font-bold tracking-tighter text-[#FAF5EF] tabular-nums">{price}</p>
-                      <span className="text-[7px] font-semibold uppercase tracking-[0.14em] text-[#FAF5EF]/30 self-center">VAT included Â· Limited run</span>
+                      <span className="text-[7px] font-semibold uppercase tracking-[0.14em] text-[#FAF5EF]/30 self-center">VAT included · Limited run</span>
                     </div>
 
                     <p className="mt-4 text-[13px] font-normal leading-[1.9] text-[#FAF5EF]/65">
                       {product.description}
                     </p>
 
-                    {/* Size selector â€” premium pill buttons */}
+                    {/* Size selector — premium pill buttons */}
                     <div className="mt-8">
                       <div className="flex items-center justify-between gap-3 mb-4">
                         <p id="size-label" className="flex items-center gap-2 text-[9px] font-bold uppercase tracking-[0.14em] text-[#FAF5EF]/70">
@@ -421,61 +517,23 @@ export default function ProductDetail() {
 
                       <p className="mt-3 min-h-5 text-[9px] text-[#FAF5EF]/45" aria-live="polite">
                         {selectedSize
-                          ? `Size ${selectedSize} selected â€” ready for your edit.`
+                          ? `Size ${selectedSize} selected — ready for your edit.`
                           : "Choose a size to continue."}
                       </p>
                     </div>
 
                     {/* Size chart modal */}
                     {showSizeChart && productIdsWithCharts.includes(product.id) && (
-                      <div
-                        id="size-chart"
-                        role="dialog"
-                        aria-modal="true"
-                        aria-labelledby="size-chart-title"
-                        className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm"
-                      >
-                        <div className="relative max-w-md w-full rounded-2xl border border-[#4A0E17]/30 bg-[#4A0E17]/95 p-6 shadow-[0_35px_100px_-30px_rgba(44,28,35,0.65)] backdrop-blur-2xl">
-                          <button
-                            type="button"
-                            onClick={() => setShowSizeChart(false)}
-                            aria-label="Close size guide"
-                            className="absolute right-3 top-3 z-10 flex h-10 w-10 items-center justify-center rounded-full border border-white/70 bg-[#4A0E17]/75 text-[#FAF5EF] shadow-liquid backdrop-blur-md transition-transform duration-300 hover:rotate-90 hover:bg-[#FAF5EF]"
-                          >
-                            <CloseIcon className="h-4 w-4" />
-                          </button>
-                          <h2 id="size-chart-title" className="editorial-heading text-[1.5rem] leading-tight text-[#FAF5EF]">
-                            THE {product.name.toUpperCase()} — SIZE GUIDE
-                          </h2>
-                          <p className="mt-3 text-[11px] leading-[1.7] text-[#FAF5EF]/65">
-                            {SIZE_CHART_NOTE}
-                          </p>
-                          <table className="mt-5 w-full text-[11px] text-[#FAF5EF]/70" role="table">
-                            <thead>
-                              <tr className="border-b border-[#4A0E17]/20">
-                                {productChartHeaders.map((h) => (
-                                  <th key={h} className="text-left pb-2 font-semibold uppercase tracking-[0.08em] text-[#FAF5EF]/50">{h}</th>
-                                ))}
-                              </tr>
-                            </thead>
-                            <tbody>
-                              {productChartRows.map((row, i) => (
-                                <tr key={i} className={`border-b border-[#4A0E17]/10 ${selectedSize === row[0] ? "bg-[#E87272]/10" : ""}`}>
-                                  {row.map((cell, j) => (
-                                    <td key={j} className={j === 0 ? "py-2 font-bold text-left" : "py-2 text-right"}>
-                                      {cell}
-                                    </td>
-                                  ))}
-                                </tr>
-                              ))}
-                            </tbody>
-                          </table>
-                          <p className="mt-4 text-[9px] text-[#FAF5EF]/45">For personal fitting advice, contact our Dubai stylists.</p>
-                        </div>
-                      </div>
+                      <SizeChartModal
+                        isOpen={showSizeChart}
+                        onClose={() => setShowSizeChart(false)}
+                        product={product}
+                        chartColumns={chartColumns}
+                        selectedSize={selectedSize}
+                      />
                     )}
 
-                    {/* Action buttons â€” perfectly aligned, equal height, elegant glow */}
+                    {/* Action buttons — perfectly aligned, equal height, elegant glow */}
                     <div className="mt-10 flex flex-col sm:flex-row gap-3 w-full">
                       <button
                         type="button"
@@ -491,7 +549,7 @@ export default function ProductDetail() {
                         {isAdding ? (
                           <>
                             <span className="h-4 w-4 animate-spin rounded-full border-2 border-[#FAF5EF]/30 border-t-[#FAF5EF]" />
-                            Addingâ€¦
+                            Adding
                           </>
                         ) : (
                           <>
@@ -514,11 +572,11 @@ export default function ProductDetail() {
                       </button>
                     </div>
 
-                    {/* Trust signals â€” elegant horizontal alignment with subtle icons */}
+                    {/* Trust signals — elegant horizontal alignment with subtle icons */}
                     <div className="relative mt-8 flex flex-wrap items-center justify-center gap-x-10 gap-y-4 border-t border-[#4A0E17]/15 pt-6">
                       {[
                         { icon: TruckIcon, label: "Free UAE delivery" },
-                        { icon: ShieldIcon, label: "7-day returns" },
+                        { icon: ShieldIcon, label: "FINAL SALE" },
                       ].map(({ icon: TrustIcon, label }) => (
                         <span key={label} className="flex items-center gap-1.5 text-[7px] font-bold uppercase tracking-[0.14em] text-[#FAF5EF]/45">
                           <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#9EB79B]/30 text-[#9EB79B]">
@@ -530,7 +588,7 @@ export default function ProductDetail() {
                     </div>
 
                     <p className="mt-5 flex items-center justify-center gap-1.5 text-center text-[8px] text-[#FAF5EF]/40">
-                      <LockIcon className="h-3 w-3" /> Secure checkout Â· Pay with Apple Pay, card or COD
+                      <LockIcon className="h-3 w-3" /> Secure checkout · Pay with card or COD
                     </p>
 
                     </div>
@@ -604,16 +662,15 @@ export default function ProductDetail() {
 
           <div className="flex flex-col gap-4 border-t border-[#4A0E17]/20 py-6 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-center gap-2">
-              <img src="/logo-new.png" alt="" aria-hidden="true" className="h-10 w-auto object-contain" draggable={false} />
               <span className="text-[9px] font-semibold uppercase tracking-[0.12em] text-[#FAF5EF]/55">
-                Â© 2026
+                © 2026
               </span>
             </div>
             <div className="flex flex-wrap items-center gap-3 text-[8px] font-semibold uppercase tracking-[0.14em] text-[#FAF5EF]/50">
-              <span className="flex items-center gap-1.5"><FlamingoMark className="h-4 w-4" /> Dubai, UAE</span>
-              <span aria-hidden="true">Â·</span>
+              <span className="flex items-center gap-1.5"> Dubai, UAE</span>
+              <span aria-hidden="true">·</span>
               <span>Prices in {currency}</span>
-              <span aria-hidden="true">Â·</span>
+              <span aria-hidden="true">·</span>
               <a href="/" aria-label="Back to top" className="inline-flex items-center gap-1 text-[#FAF5EF]/60 transition hover:text-[#FAF5EF]">Back to top <ArrowUpRight className="h-3 w-3 -rotate-45" /></a>
             </div>
           </div>

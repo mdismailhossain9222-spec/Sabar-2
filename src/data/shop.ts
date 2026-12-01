@@ -41,7 +41,7 @@ export const PRODUCTS: Product[] = [
     category: "Eveningwear",
     colour: "Noir silk",
     image: "/the-black-swan-1.jpg",
-    imageAlt: "The Black Swan â€” sculptural black satin evening dress",
+    imageAlt: "The Black Swan - sculptural black satin evening dress",
     imageWidth: 1180,
     imageHeight: 1600,
     note: "Bias-cut liquid satin with a hand-draped neckline.",
@@ -53,12 +53,12 @@ export const PRODUCTS: Product[] = [
   },
   {
     id: "eclat",
-    name: "The Ãƒâ€°clat",
+    name: "The Éclat",
     price: 800,
     category: "Occasion",
     colour: "Blush satin",
     image: "/the-eclat-1.jpg",
-    imageAlt: "The Ãƒâ€°clat â€” blush pink satin column dress with a shoulder bow",
+    imageAlt: "The Eclat - blush pink satin column dress with a shoulder bow",
     imageWidth: 1200,
     imageHeight: 1600,
     note: "A soft rose column, finished with a sculptural bow.",
@@ -74,8 +74,8 @@ export const PRODUCTS: Product[] = [
     price: 1500,
     category: "Tailoring",
     colour: "Espresso",
-    image: "/the-espresso-4.png",
-    imageAlt: "The Espresso â€” chocolate brown tailored blazer and wide-leg trousers",
+    image: "/the-espresso-1.jpg",
+    imageAlt: "The Espresso - chocolate brown tailored blazer and wide-leg trousers",
     imageWidth: 1200,
     imageHeight: 1600,
     note: "Sharp, feminine tailoring in a warm chocolate palette.",
@@ -90,12 +90,12 @@ export const PRODUCTS: Product[] = [
     name: "The Coco",
     price: 1800,
     category: "Tweed",
-    colour: "CrÃƒÂ¨me bouclÃƒÂ©",
+    colour: "Creme bouclette",
     image: "/the-coco-4.jpg",
-    imageAlt: "The Coco Ã¢â‚¬â€ cream bouclÃƒÂ© tweed jacket and skirt set with gold buttons",
+    imageAlt: "The Coco - cream bouclée tweed jacket and skirt set with gold buttons",
     imageWidth: 1200,
     imageHeight: 1600,
-    note: "Cream bouclÃƒÂ© and pearl detailing, made to be kept.",
+    note: "Cream bouclette and pearl detailing, made to be kept.",
     description:
       "Crafted from a textured tweed fabric, paired with luxurious black feather detailing.",
     sizes: ["S", "M", "L", "XL"],
@@ -109,7 +109,7 @@ export function formatMoney(amountAed: number, currencyCode: CurrencyCode) {
   const formatted = new Intl.NumberFormat("en-AE", {
     maximumFractionDigits: 0,
   }).format(value);
-  return currency.symbol === "$" || currency.symbol === "Ã‚Â£" || currency.symbol === "Ã¢â€šÂ¬"
+  return currency.symbol === "$" || currency.symbol === "£" || currency.symbol === "€"
     ? `${currency.symbol}${formatted}`
     : `${currency.symbol} ${formatted}`;
 }
@@ -157,7 +157,7 @@ export type PlaceOrderInput = {
 };
 
 // â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
-// Dynamic product catalog â€” fetches from Supabase if configured
+// Dynamic product catalog — fetches from Supabase if configured
 // Falls back to static PRODUCTS if DB is empty or not set up
 // â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
