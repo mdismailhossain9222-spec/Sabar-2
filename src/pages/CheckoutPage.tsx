@@ -304,7 +304,7 @@ export default function CheckoutPage() {
         >
           <div className="relative mx-auto max-w-[1240px] px-5 sm:px-8 lg:px-10">
             <Reveal variant="fade" className="mb-8">
-              <a href="/product" aria-label="Back to shopping" className="link-underline eyebrow flex items-center gap-2 text-[9px] text-[#FAF5EF]/55 transition-colors duration-300 hover:text-[#FAF5EF]">
+              <a href="/" aria-label="Back to shopping" className="link-underline eyebrow flex items-center gap-2 text-[9px] text-[#FAF5EF]/55 transition-colors duration-300 hover:text-[#FAF5EF]">
                 <ChevronLeft className="h-3.5 w-3.5" />
                 Back to Shopping
               </a>
