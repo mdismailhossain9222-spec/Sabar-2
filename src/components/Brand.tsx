@@ -85,13 +85,13 @@ export function Wordmark({
         className="shrink-0 overflow-hidden flex items-center justify-center h-full w-full"
         style={{
           width: size === "sm" ? "100px" : size === "md" ? "150px" : "200px",
-          height: size === "sm" ? "44px" : size === "md" ? "72px" : "72px",
+          height: size === "sm" ? "54px" : size === "md" ? "82px" : "82px",
         }}
       >
         <img
-          src="/logo-new.png"
+          src="/logo.png"
           alt="Sabr by Simran"
-          className="h-full w-full object-cover object-center"
+          className="h-full w-full object-contain"
           draggable={false}
         />
       </div>

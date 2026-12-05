@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+﻿import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 
 const SERIF = "'Playfair Display', Georgia, 'Times New Roman', serif";
@@ -170,12 +170,14 @@ export default function ReceiptPage() {
 
   if (loading) {
     return (
-      <div className={`${pageShell} flex items-center justify-center p-6`}>
-        <div className="text-center space-y-4">
-          <Ornament />
-          <p className="text-[10px] uppercase tracking-[0.4em] text-white/60">
-            Preparing your receipt…
-          </p>
+      <div className={pageShell}>
+        <div className={`${pageShell} flex items-center justify-center p-6`}>
+          <div className="text-center space-y-4">
+            <Ornament />
+            <p className="text-[10px] uppercase tracking-[0.4em] text-white/60">
+              Preparing your receipt…
+            </p>
+          </div>
         </div>
       </div>
     );
@@ -183,30 +185,33 @@ export default function ReceiptPage() {
 
   if (error || !order) {
     return (
-      <div className={`${pageShell} flex items-center justify-center p-6`}>
-        <div className="max-w-md w-full text-center space-y-5">
-          <p className="text-[9px] uppercase tracking-[0.4em] text-[#c9a96a]">
-            A private moment
-          </p>
-          <h1 className="text-3xl leading-tight" style={{ fontFamily: SERIF }}>
-            Receipt could not be loaded
-          </h1>
-          <p className="text-[12px] text-white/60 break-words">
-            {error || 'Unknown error — order payload was empty.'}
-          </p>
-          <Link
-            to="/"
-            className="inline-block border border-white/25 px-8 py-3 text-[9px] uppercase tracking-[0.35em] text-white/80 hover:border-[#c9a96a] hover:text-[#c9a96a] transition-colors"
-          >
-            Return home
-          </Link>
+      <div className={pageShell}>
+        <div className={`${pageShell} flex items-center justify-center p-6`}>
+          <div className="max-w-md w-full text-center space-y-5">
+            <p className="text-[9px] uppercase tracking-[0.4em] text-[#c9a96a]">
+              A private moment
+            </p>
+            <h1 className="text-3xl leading-tight" style={{ fontFamily: SERIF }}>
+              Receipt could not be loaded
+            </h1>
+            <p className="text-[12px] text-white/60 break-words">
+              {error || 'Unknown error — order payload was empty.'}
+            </p>
+            <Link
+              to="/"
+              className="inline-block border border-white/25 px-8 py-3 text-[9px] uppercase tracking-[0.35em] text-white/80 hover:border-[#c9a96a] hover:text-[#c9a96a] transition-colors"
+            >
+              Return home
+            </Link>
+          </div>
         </div>
       </div>
     );
   }
 
   return (
-    <div className={`${pageShell} print-area py-12 px-4 flex flex-col items-center`}>
+    <div className={pageShell}>
+      <div className={`${pageShell} print-area py-16 px-4 flex flex-col items-center`}>
       <style>{`
         @keyframes sbReveal {
           from { opacity: 0; transform: translateY(14px); }
@@ -298,7 +303,8 @@ export default function ReceiptPage() {
               )}
               {items.map((it, idx) => {
                 const qty = Number(it.quantity || 1);
-                const price = Number(it.price_aed || 0);
+                // Support both price_aed and price field names
+                const price = Number(it.price_aed || it.price || 0);
                 return (
                   <div key={idx} className="flex items-start justify-between gap-4">
                     <div className="min-w-0">
@@ -306,7 +312,7 @@ export default function ReceiptPage() {
                         style={{ fontFamily: SERIF }}
                         className="text-[15px] leading-tight truncate"
                       >
-                        {it.name || 'Item'}
+                        {it.name}
                       </p>
                       <p className="mt-1 text-[9px] uppercase tracking-[0.25em] text-[#a89b90]">
                         Qty {qty}
@@ -377,10 +383,8 @@ export default function ReceiptPage() {
           </Link>
         </div>
 
-        <p className="sb-reveal-delay text-[9px] uppercase tracking-[0.4em] text-white/40 no-print">
-          Sabar Atelier · Dubai
-        </p>
       </div>
     </div>
+  </div>
   );
 }

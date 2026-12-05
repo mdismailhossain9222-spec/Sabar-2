@@ -1,6 +1,7 @@
-import { useEffect, Suspense, lazy, useState } from "react";
+﻿import { useEffect, Suspense, lazy, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import Home from "./pages/Home";
+import Shipping from "./pages/Shipping";
 import { Routes, Route } from "react-router-dom";
 import { CartProvider } from "@/contexts/CartContext";
 import { useCart } from "@/contexts/CartContext";
@@ -11,6 +12,8 @@ import LoadingScreen from "@/components/LoadingScreen";
 const ProductDetail = lazy(() => import("./pages/ProductDetail"));
 const ReceiptPage = lazy(() => import("./pages/ReceiptPage"));
 const CheckoutPage = lazy(() => import("./pages/CheckoutPage"));
+const Privacy = lazy(() => import("./pages/Privacy"));
+const ReturnPolicy = lazy(() => import("./pages/ReturnPolicy"));
 const MockPaymentPage = lazy(() => import("./pages/MockPaymentPage"));
 const LazyCartDrawer = lazy(async () => {
   const mod = await import("@/components/CartDrawer");
@@ -74,6 +77,10 @@ function AppContent() {
           <Route path="/" element={<Home />} />
           <Route path="/admin" element={<AdminRedirect />} />
           <Route path="/product/:id" element={<ProductDetail />} />
+          <Route path="/shipping" element={<Shipping />} />
+          <Route path="/collection" element={<Home />} />
+          <Route path="/privacy" element={<Suspense fallback={null}><Privacy /></Suspense>} />
+          <Route path="/returns" element={<Suspense fallback={null}><ReturnPolicy /></Suspense>} />
           <Route
             path="/checkout"
             element={

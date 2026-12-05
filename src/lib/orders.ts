@@ -50,8 +50,10 @@ export async function placeOrder(input: PlaceOrderInput): Promise<OrderResult> {
         },
         cart: input.items.map(item => ({
           productId: item.productId,
+          name: item.name,
           size: item.size,
           quantity: item.quantity,
+          price: item.price,
         })),
         idempotencyKey,
       }),

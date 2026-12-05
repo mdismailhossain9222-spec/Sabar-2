@@ -1,9 +1,11 @@
-import {
+﻿import {
   useEffect,
   useState,
   type FormEvent,
 } from "react";
 import { useNavigate } from "react-router-dom";
+import Navbar from "@/components/Navbar";
+import Footer from "@/components/Footer";
 import { FlamingoMark, Wordmark } from "@/components/Brand";
 import {
   ArrowUpRight,
@@ -20,11 +22,14 @@ import {
   SparkleIcon,
   TruckIcon,
 } from "@/components/Icons";
-import { formatMoney } from "@/data/shop";
+import { formatMoney, type CurrencyCode } from "@/data/shop";
 import { Reveal } from "@/components/Reveal";
 import { useCart } from "@/contexts/CartContext";
 import { CustomSelect } from "@/components/Select";
 import { placeOrder as placeOrderApi } from "@/lib/orders";
+import { PolicyModal } from "@/components/PolicyModal";
+
+const STRIPE_KEY_PRESENT = Boolean(import.meta.env.VITE_STRIPE_PUBLISHABLE_KEY);
 
 type PaymentMethod = "apple" | "google" | "card" | "cod";
 type ToastMessage = { id: number; message: string; action?: "bag" };
@@ -85,7 +90,9 @@ const PAYMENT_OPTIONS: PaymentOption[] = [
     detail: "Credit & debit",
     icon: (
       <svg className="h-5 w-8" viewBox="0 0 160 100" fill="none" aria-hidden="true">
+        {/* Visa logo */}
         <text x="0" y="65" fontFamily="sans-serif" fontSize="32" fontWeight="bold" fill="#1A1F71" letterSpacing="-1">VISA</text>
+        {/* Mastercard logo */}
         <g transform="translate(70, 40)">
           <circle cx="20" cy="20" r="20" fill="#EB001B" />
           <circle cx="40" cy="20" r="20" fill="#F79E1B" />
@@ -110,6 +117,7 @@ const PAYMENT_OPTIONS: PaymentOption[] = [
   },
 ];
 
+/** Premium input styling ·” softer glass, more refined */
 const CHECKOUT_INPUT_CLASSES = (hasError = false) =>
   `w-full rounded-xl border bg-white/3 px-5 py-4 text-sm text-[#FAF5EF] transition-all duration-300 placeholder:text-[#FAF5EF]/35 focus:outline-none focus:ring-2 focus:ring-[#E87272] focus:border-[#E87272] focus:bg-white/5 ${
     hasError
@@ -124,13 +132,16 @@ export default function CheckoutPage() {
     cartSubtotalAed,
     cartCount,
     clearCart,
+    setCurrency,
     changeQuantity,
     removeFromCart,
+    hydrated,
+    openCart,
   } = useCart();
   const navigate = useNavigate();
 
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod | null>("apple");
-  const [isProcessing, setIsProcessing] = useState(false);
+  const [navigating, setNavigating] = useState(false);
   const [toast, setToast] = useState<ToastMessage | null>(null);
   const [customer, setCustomer] = useState<CustomerDetails>({
     fullName: "",
@@ -148,17 +159,40 @@ export default function CheckoutPage() {
     setToast({ id: Date.now(), message, action });
   };
 
+  // Handle post-payment redirect: ?status=success&session_id=...
   useEffect(() => {
-    if (cartItems.length === 0) {
+    if (!hydrated) return;
+    const params = new URLSearchParams(window.location.search);
+    const status = params.get("status");
+    const sessionId = params.get("session_id");
+    if (status === "success" && sessionId) {
+      fetch(`/api/order-lookup?session_id=${encodeURIComponent(sessionId)}`)
+        .then((r) => r.json())
+        .then((data) => {
+          const target = data.ok && data.order_id && data.token
+            ? `/receipt?order_id=${data.order_id}&token=${data.token}`
+            : "/";
+          window.location.replace(target);
+        })
+        .catch(() => window.location.replace("/"));
+      return;
+    }
+    if (status === "cancelled") {
+      window.location.replace("/checkout");
+      return;
+    }
+    if (navigating) return;
+    if (hydrated && cartItems.length === 0) {
       navigate("/");
     }
-  }, [cartItems.length, navigate]);
+  }, [hydrated, navigating, cartItems.length, navigate]);
 
   useEffect(() => {
     if (!toast) return;
     const dismissTimer = window.setTimeout(() => setToast(null), 3400);
     return () => window.clearTimeout(dismissTimer);
   }, [toast]);
+
 
   const updateCustomerField = (field: keyof CustomerDetails, value: string) => {
     setCustomer((previous) => ({ ...previous, [field]: value }));
@@ -180,8 +214,7 @@ export default function CheckoutPage() {
     });
   };
 
-  const placeOrder = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
+  const submitOrder = async () => {
     const nextErrors: CheckoutErrors = {};
 
     if (customer.fullName.trim().length < 2) {
@@ -221,9 +254,7 @@ export default function CheckoutPage() {
 
     if (!paymentMethod) return;
 
-    setIsProcessing(true);
-
-    console.log("[Checkout] About to place order...");
+    // Save order first - placeOrderApi returns redirect_url for Stripe or order details for mock
     const result = await placeOrderApi({
       fullName: customer.fullName.trim(),
       phone: customer.phone.trim(),
@@ -237,27 +268,100 @@ export default function CheckoutPage() {
         name: item.product.name,
         quantity: item.quantity,
         size: item.size,
+        price: item.product.price,
       })),
     });
 
-    console.log("[Checkout] Order result:", result);
-    setIsProcessing(false);
-
     if (!result.ok) {
-      notify(result.error || "Failed to place order. Please try again.");
+      // Check if Stripe is unconfigured for card/apple/google
+      const isStripeUnconfigured = !STRIPE_KEY_PRESENT &&
+        (paymentMethod === "card" || paymentMethod === "apple" || paymentMethod === "google") &&
+        result.error?.includes("stripe_not_configured");
+
+      // Check if Stripe returned 503 with stripe_not_configured
+      const isStripe503 = result.error?.includes("503") && result.error?.includes("stripe_not_configured");
+
+      if (isStripeUnconfigured || isStripe503) {
+        // Fall back to mock route for unconfigured Stripe
+        const mockResult = await placeOrderApi({
+          fullName: customer.fullName.trim(),
+          phone: customer.phone.trim(),
+          address: customer.address.trim(),
+          emirate: customer.emirate,
+          paymentMethod: paymentMethod,
+          currency,
+          totalAed: checkoutSubtotalAed,
+          items: cartItems.map((item) => ({
+            productId: item.product.id,
+            name: item.product.name,
+            quantity: item.quantity,
+            size: item.size,
+            price: item.product.price,
+          })),
+        });
+
+        if (!mockResult.ok) {
+          notify(mockResult.error || "Could not place your order. Please try again.");
+          return;
+        }
+
+        // Navigate to mock payment with order_id and token
+        if (mockResult.order_id && mockResult.token) {
+          setNavigating(true);
+          window.location.replace(`/payment/mock?order_id=${mockResult.order_id}&token=${mockResult.token}`);
+          return;
+        }
+      }
+
+      // For COD or other errors, show error (but never "Unknown error")
+      notify(result.error || "Could not place your order. Please try again.");
       return;
     }
 
-    clearCart();
-    setCheckoutErrors({});
-
-    // Redirect based on payment method
-    if (result.redirect_url) {
-      window.location.href = result.redirect_url;
-    } else {
-      // Fallback
-      notify("Order placed but redirect URL missing.");
+    // COD: navigate directly to receipt
+    if (paymentMethod === "cod") {
+      if (result.order_id && result.token) {
+        setNavigating(true);
+        window.location.replace(`/receipt?order_id=${result.order_id}&token=${result.token}`);
+        return;
+      }
+      if (result.redirect_url) {
+        setNavigating(true);
+        window.location.replace(result.redirect_url);
+        return;
+      }
     }
+
+    // Card/Apple/Google with Stripe configured: use redirect_url (Stripe)
+    if (STRIPE_KEY_PRESENT && result.redirect_url) {
+      setNavigating(true);
+      window.location.replace(result.redirect_url);
+      return;
+    }
+
+    // Card/Apple/Google without Stripe configured: fall back to mock
+    if (!STRIPE_KEY_PRESENT && (paymentMethod === "card" || paymentMethod === "apple" || paymentMethod === "google")) {
+      if (result.order_id && result.token) {
+        setNavigating(true);
+        window.location.replace(`/payment/mock?order_id=${result.order_id}&token=${result.token}`);
+        return;
+      }
+    }
+
+    // Fallback
+    notify("Could not place your order. Please try again.");
+    return;
+  };
+
+  const resetCheckout = () => {
+    setCustomer({ fullName: "", phone: "", address: "", emirate: "Dubai" });
+    setCheckoutErrors({});
+    setPaymentMethod("apple");
+  };
+
+  const handleCurrency = (code: CurrencyCode) => {
+    setCurrency(code);
+    notify(`Prices now shown in ${code}.`);
   };
 
   const selectedPaymentOpt = PAYMENT_OPTIONS.find((option) => option.id === paymentMethod);
@@ -271,32 +375,10 @@ export default function CheckoutPage() {
         Skip to content
       </a>
 
-      <header className="fixed inset-x-0 z-50 px-3 top-3.5 sm:px-5 sm:top-5">
-        <nav aria-label="Primary navigation" className="liquid-glass-nav relative z-50 mx-auto flex max-w-[1240px] items-center justify-between gap-3 rounded-full px-3 py-2.5 sm:px-5 lg:px-6">
-          <span className="shrink-0 md:hidden">
-            <Wordmark size="sm" ariaLabel="Sabr by Simran — return to top" />
-          </span>
-          <span className="hidden shrink-0 md:block">
-            <Wordmark size="md" ariaLabel="Sabr by Simran — return to top" />
-          </span>
-
-          <div className="hidden flex-1 items-center justify-center gap-8 md:flex lg:gap-11">
-            <a href="/" aria-label="Back to home" className="link-underline eyebrow flex items-center gap-2 text-[9px] text-[#FAF5EF]/75 transition-colors duration-300 hover:text-[#FAF5EF]">
-              <span className="h-1 w-1 rounded-full bg-[#4A0E17]/50" aria-hidden="true" />
-              Home
-            </a>
-            <a href="#collection" aria-label="The Premiere collection" className="link-underline eyebrow flex items-center gap-2 text-[9px] text-[#FAF5EF]/75 transition-colors duration-300 hover:text-[#FAF5EF]">
-              <span className="h-1 w-1 rounded-full bg-[#4A0E17]/50" aria-hidden="true" />
-              The Premiere
-            </a>
-          </div>
-
-          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
-          </div>
-        </nav>
-      </header>
+      <Navbar cartCount={cartCount} onOpenCart={openCart} />
 
       <main id="main-content">
+        {/* CHECKOUT */}
         <section
           id="checkout"
           aria-labelledby="checkout-heading"
@@ -304,7 +386,15 @@ export default function CheckoutPage() {
         >
           <div className="relative mx-auto max-w-[1240px] px-5 sm:px-8 lg:px-10">
             <Reveal variant="fade" className="mb-8">
-              <a href="/" aria-label="Back to shopping" className="link-underline eyebrow flex items-center gap-2 text-[9px] text-[#FAF5EF]/55 transition-colors duration-300 hover:text-[#FAF5EF]">
+              <a
+                href="/"
+                aria-label="Back to shopping"
+                className="link-underline eyebrow flex items-center gap-2 text-[9px] text-[#FAF5EF]/55 transition-colors duration-300 hover:text-[#FAF5EF]"
+                onClick={(e) => {
+                  e.preventDefault();
+                  navigate("/", { state: { scrollTo: "collection" } });
+                }}
+              >
                 <ChevronLeft className="h-3.5 w-3.5" />
                 Back to Shopping
               </a>
@@ -314,661 +404,551 @@ export default function CheckoutPage() {
               <div className="liquid-glass-light relative overflow-hidden rounded-[2rem] p-4 sm:p-8 lg:p-10">
                 <header className="relative mb-7 flex flex-col gap-5 border-b border-[#4A0E17]/15 pb-6 lg:flex-row lg:items-end lg:justify-between">
                   <div className="max-w-xl">
-                    <p className="eyebrow flex items-center gap-3 text-[8px] text-[#FAF5EF]/50">
-                      <span className="hairline text-[#FAF5EF]" aria-hidden="true" /> 04 — Secure
-                      Checkout
-                    </p>
                     <h1
                       id="checkout-heading"
                       className="editorial-heading mt-3 text-[clamp(2.5rem,5vw,4rem)] leading-[0.92] tracking-tighter text-[#FAF5EF] font-serif"
                     >
                       Secure Checkout
                     </h1>
-                    <p className="mt-3 max-w-md text-sm leading-relaxed text-[#FAF5EF]/60">
-                      Direct one-page checkout for a seamless experience.
-                    </p>
-                    <p className="mt-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-[#FAF5EF]/45">
-                      Complimentary delivery across the UAE · Displayed in {currency}
-                    </p>
-                  </div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="liquid-glass-light inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[8px] font-bold uppercase tracking-[0.14em] text-[#FAF5EF]/65">
-                      <LockIcon className="h-3.5 w-3.5" /> SSL secured
-                    </span>
-                    <span className="liquid-glass-light inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[8px] font-bold uppercase tracking-[0.14em] text-[#FAF5EF]/65">
-                      <TruckIcon className="h-3.5 w-3.5" /> Free UAE delivery
-                    </span>
                   </div>
                 </header>
 
-                <form
-                  onSubmit={placeOrder}
-                  noValidate
-                  aria-label="Secure checkout"
-                  className="relative grid grid-cols-1 gap-8 lg:grid-cols-2"
-                >
-                  <div className="flex flex-col gap-8">
-                    <fieldset>
-                      <legend className="mb-6 flex w-full items-center gap-3 border-b border-[#4A0E17]/15 pb-3">
-                        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-[#4A0E17]/20 bg-[#FAF5EF]/10 text-[9px] font-bold text-[#FAF5EF]">
-                          01
-                        </span>
-                        <span>
-                          <span className="block font-serif text-2xl italic leading-none text-[#FAF5EF]">
-                            Customer Details
+                  <form
+                    onSubmit={submitOrder}
+                    noValidate
+                    aria-label="Secure checkout"
+                    className="relative grid grid-cols-1 gap-8 lg:grid-cols-2"
+                  >
+                    {/* LEFT ·” CUSTOMER & PAYMENT */}
+                    <div className="flex flex-col gap-8">
+                      <fieldset>
+                        <legend className="mb-6 flex w-full items-center gap-3 border-b border-[#4A0E17]/15 pb-3">
+                          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-[#4A0E17]/20 bg-[#FAF5EF]/10 text-[9px] font-bold text-[#FAF5EF]">
+                            01
                           </span>
-                          <span className="mt-1.5 block text-[8px] font-bold uppercase tracking-[0.16em] text-[#FAF5EF]/45">
-                            Where should we deliver your pieces?
+                          <span>
+                            <span className="block font-serif text-2xl italic leading-none text-[#FAF5EF]">
+                              Customer Details
+                            </span>
+                            <span className="mt-1.5 block text-[8px] font-bold uppercase tracking-[0.16em] text-[#FAF5EF]/45">
+                              Where should we deliver your pieces?
+                            </span>
                           </span>
-                        </span>
-                      </legend>
+                        </legend>
 
-                      <div className="space-y-5">
-                        <div>
-                          <label
-                            htmlFor="checkout-full-name"
-                            className="mb-2 flex items-center justify-between gap-2 text-[9px] font-bold uppercase tracking-[0.14em] text-[#FAF5EF]/65"
-                          >
-                            Full Name <span className="text-[#FAF5EF]/40">Required</span>
-                          </label>
-                          <input
-                            id="checkout-full-name"
-                            name="fullName"
-                            type="text"
-                            autoComplete="name"
-                            placeholder="e.g. Layla Al Mansouri"
-                            value={customer.fullName}
-                            onChange={(event) => updateCustomerField("fullName", event.target.value)}
-                            required
-                            aria-required="true"
-                            aria-invalid={Boolean(checkoutErrors.fullName)}
-                            aria-describedby={checkoutErrors.fullName ? "checkout-full-name-error" : undefined}
-                            className={`${CHECKOUT_INPUT_CLASSES(Boolean(checkoutErrors.fullName))} scroll-mt-28`}
-                          />
-                          {checkoutErrors.fullName && (
-                            <p
-                              id="checkout-full-name-error"
-                              role="alert"
-                              className="mt-2 text-[10px] font-semibold text-[#E58A8A]"
+                        <div className="space-y-5">
+                          <div>
+                            <label
+                              htmlFor="checkout-full-name"
+                              className="mb-2 flex items-center justify-between gap-2 text-[9px] font-bold uppercase tracking-[0.14em] text-[#FAF5EF]/65"
                             >
-                              {checkoutErrors.fullName}
-                            </p>
-                          )}
+                              Full Name <span className="text-[#FAF5EF]/40">Required</span>
+                            </label>
+                            <input
+                              id="checkout-full-name"
+                              name="fullName"
+                              type="text"
+                              autoComplete="name"
+                              placeholder="e.g. Layla Al Mansouri"
+                              value={customer.fullName}
+                              onChange={(event) => updateCustomerField("fullName", event.target.value)}
+                              required
+                              aria-required="true"
+                              aria-invalid={Boolean(checkoutErrors.fullName)}
+                              aria-describedby={checkoutErrors.fullName ? "checkout-full-name-error" : undefined}
+                              className={`${CHECKOUT_INPUT_CLASSES(Boolean(checkoutErrors.fullName))} scroll-mt-28`}
+                            />
+                            {checkoutErrors.fullName && (
+                              <p
+                                id="checkout-full-name-error"
+                                role="alert"
+                                className="mt-2 text-[10px] font-semibold text-[#E58A8A]"
+                              >
+                                {checkoutErrors.fullName}
+                              </p>
+                            )}
+                          </div>
+
+                          <div>
+                            <label
+                              htmlFor="checkout-phone"
+                              className="mb-2 flex items-center justify-between gap-2 text-[9px] font-bold uppercase tracking-[0.14em] text-[#FAF5EF]/65"
+                            >
+                              Phone Number <span className="text-[#FAF5EF]/40">Required</span>
+                            </label>
+                            <input
+                              id="checkout-phone"
+                              name="phone"
+                              type="tel"
+                              inputMode="tel"
+                              autoComplete="tel"
+                              placeholder="+971 50 123 4567"
+                              value={customer.phone}
+                              onChange={(event) => updateCustomerField("phone", event.target.value)}
+                              required
+                              aria-required="true"
+                              aria-invalid={Boolean(checkoutErrors.phone)}
+                              aria-describedby={checkoutErrors.phone ? "checkout-phone-error" : undefined}
+                              className={`${CHECKOUT_INPUT_CLASSES(Boolean(checkoutErrors.phone))} scroll-mt-28`}
+                            />
+                            {checkoutErrors.phone && (
+                              <p
+                                id="checkout-phone-error"
+                                role="alert"
+                                className="mt-2 text-[10px] font-semibold text-[#E58A8A]"
+                              >
+                                {checkoutErrors.phone}
+                              </p>
+                            )}
+                          </div>
+
+                          <div>
+                            <label
+                              htmlFor="checkout-address"
+                              className="mb-2 flex items-center justify-between gap-2 text-[9px] font-bold uppercase tracking-[0.14em] text-[#FAF5EF]/65"
+                            >
+                              Delivery Address <span className="text-[#FAF5EF]/40">Required</span>
+                            </label>
+                            <input
+                              id="checkout-address"
+                              name="address"
+                              type="text"
+                              autoComplete="street-address"
+                              placeholder="Villa / apartment, street, emirate"
+                              value={customer.address}
+                              onChange={(event) => updateCustomerField("address", event.target.value)}
+                              required
+                              aria-required="true"
+                              aria-invalid={Boolean(checkoutErrors.address)}
+                              aria-describedby={checkoutErrors.address ? "checkout-address-error" : undefined}
+                              className={`${CHECKOUT_INPUT_CLASSES(Boolean(checkoutErrors.address))} scroll-mt-28`}
+                            />
+                            {checkoutErrors.address && (
+                              <p
+                                id="checkout-address-error"
+                                role="alert"
+                                className="mt-2 text-[10px] font-semibold text-[#E58A8A]"
+                              >
+                                {checkoutErrors.address}
+                              </p>
+                            )}
+                          </div>
+
+                          <div>
+                            <label
+                              htmlFor="checkout-emirate"
+                              className="mb-2 flex items-center justify-between gap-2 text-[9px] font-bold uppercase tracking-[0.14em] text-[#FAF5EF]/65"
+                            >
+                              Emirate <span className="text-[#FAF5EF]/40">Required</span>
+                            </label>
+                            <CustomSelect
+                              id="checkout-emirate"
+                              value={customer.emirate}
+                              onValueChange={(value) => updateCustomerField("emirate", value)}
+                              options={EMIRATES.map((emirate) => ({ value: emirate, label: emirate }))}
+                              placeholder="Select emirate"
+                              ariaLabel="Select emirate"
+                              required
+                              ariaInvalid={Boolean(checkoutErrors.emirate)}
+                              ariaDescribedBy={checkoutErrors.emirate ? "checkout-emirate-error" : undefined}
+                              className="scroll-mt-28"
+                              disabled={false}
+                            />
+                            {checkoutErrors.emirate && (
+                              <p
+                                id="checkout-emirate-error"
+                                role="alert"
+                                className="mt-2 text-[10px] font-semibold text-[#E58A8A]"
+                              >
+                                {checkoutErrors.emirate}
+                              </p>
+                            )}
+                          </div>
                         </div>
 
-                        <div>
-                          <label
-                            htmlFor="checkout-phone"
-                            className="mb-2 flex items-center justify-between gap-2 text-[9px] font-bold uppercase tracking-[0.14em] text-[#FAF5EF]/65"
-                          >
-                            Phone Number <span className="text-[#FAF5EF]/40">Required</span>
-                          </label>
-                          <input
-                            id="checkout-phone"
-                            name="phone"
-                            type="tel"
-                            inputMode="tel"
-                            autoComplete="tel"
-                            placeholder="+971 50 123 4567"
-                            value={customer.phone}
-                            onChange={(event) => updateCustomerField("phone", event.target.value)}
-                            required
-                            aria-required="true"
-                            aria-invalid={Boolean(checkoutErrors.phone)}
-                            aria-describedby={checkoutErrors.phone ? "checkout-phone-error" : undefined}
-                            className={`${CHECKOUT_INPUT_CLASSES(Boolean(checkoutErrors.phone))} scroll-mt-28`}
-                          />
-                          {checkoutErrors.phone && (
-                            <p
-                              id="checkout-phone-error"
-                              role="alert"
-                              className="mt-2 text-[10px] font-semibold text-[#E58A8A]"
-                            >
-                              {checkoutErrors.phone}
-                            </p>
-                          )}
-                        </div>
+                        <p className="mt-3 flex items-start gap-1.5 text-[9px] leading-relaxed text-[#FAF5EF]/45">
+                          <ShieldIcon className="mt-px h-3 w-3 shrink-0" />
+                          Your details are used only to deliver this order. No marketing, ever.
+                        </p>
+                      </fieldset>
 
-                        <div>
-                          <label
-                            htmlFor="checkout-address"
-                            className="mb-2 flex items-center justify-between gap-2 text-[9px] font-bold uppercase tracking-[0.14em] text-[#FAF5EF]/65"
-                          >
-                            Delivery Address <span className="text-[#FAF5EF]/40">Required</span>
-                          </label>
-                          <input
-                            id="checkout-address"
-                            name="address"
-                            type="text"
-                            autoComplete="street-address"
-                            placeholder="Villa / apartment, street, emirate"
-                            value={customer.address}
-                            onChange={(event) => updateCustomerField("address", event.target.value)}
-                            required
-                            aria-required="true"
-                            aria-invalid={Boolean(checkoutErrors.address)}
-                            aria-describedby={checkoutErrors.address ? "checkout-address-error" : undefined}
-                            className={`${CHECKOUT_INPUT_CLASSES(Boolean(checkoutErrors.address))} scroll-mt-28`}
-                          />
-                          {checkoutErrors.address && (
-                            <p
-                              id="checkout-address-error"
-                              role="alert"
-                              className="mt-2 text-[10px] font-semibold text-[#E58A8A]"
-                            >
-                              {checkoutErrors.address}
-                            </p>
-                          )}
-                        </div>
-
-                        <div>
-                          <label
-                            htmlFor="checkout-emirate"
-                            className="mb-2 flex items-center justify-between gap-2 text-[9px] font-bold uppercase tracking-[0.14em] text-[#FAF5EF]/65"
-                          >
-                            Emirate <span className="text-[#FAF5EF]/40">Required</span>
-                          </label>
-                          <CustomSelect
-                            id="checkout-emirate"
-                            value={customer.emirate}
-                            onValueChange={(value) => updateCustomerField("emirate", value)}
-                            options={EMIRATES.map((emirate) => ({ value: emirate, label: emirate }))}
-                            placeholder="Select emirate"
-                            ariaLabel="Select emirate"
-                            required
-                            ariaInvalid={Boolean(checkoutErrors.emirate)}
-                            ariaDescribedBy={checkoutErrors.emirate ? "checkout-emirate-error" : undefined}
-                            className="scroll-mt-28"
-                            disabled={false}
-                          />
-                          {checkoutErrors.emirate && (
-                            <p
-                              id="checkout-emirate-error"
-                              role="alert"
-                              className="mt-2 text-[10px] font-semibold text-[#E58A8A]"
-                            >
-                              {checkoutErrors.emirate}
-                            </p>
-                          )}
-                        </div>
-                      </div>
-
-                      <p className="mt-3 flex items-start gap-1.5 text-[9px] leading-relaxed text-[#FAF5EF]/45">
-                        <ShieldIcon className="mt-px h-3 w-3 shrink-0" />
-                        Your details are used only to deliver this order. No marketing, ever.
-                      </p>
-                    </fieldset>
-
-                    <fieldset aria-describedby="payment-help">
-                      <legend className="mb-5 flex w-full items-center gap-3 border-b border-[#4A0E17]/15 pb-3">
-                        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-[#4A0E17]/20 bg-[#FAF5EF]/10 text-[9px] font-bold text-[#FAF5EF]">
-                          02
-                        </span>
-                        <span className="flex flex-1 items-center justify-between gap-2">
+                      <fieldset aria-describedby="payment-help">
+                        <legend className="mb-5 flex w-full items-center gap-3 border-b border-[#4A0E17]/15 pb-3">
+                          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-[#4A0E17]/20 bg-[#FAF5EF]/10 text-[9px] font-bold text-[#FAF5EF]">
+                            02
+                          </span>
                           <span className="block font-serif text-2xl italic leading-none text-[#FAF5EF]">
                             Payment Method
                           </span>
-                          <span className="flex items-center gap-1 text-[7px] font-bold uppercase tracking-[0.16em] text-[#FAF5EF]/40">
-                            <LockIcon className="h-3 w-3" /> Encrypted
-                          </span>
-                        </span>
-                      </legend>
+                        </legend>
 
-                      <div
-                        role="radiogroup"
-                        aria-label="Payment method"
-                        aria-describedby="payment-help"
-                        className="grid grid-cols-2 gap-3"
-                      >
-                        {PAYMENT_OPTIONS.map((option) => {
-                          const isActive = paymentMethod === option.id;
-                          return (
-                            <button
-                              key={option.id}
-                              type="button"
-                              role="radio"
-                              aria-checked={isActive}
-                              aria-label={`Select ${option.label} for checkout`}
-                              onClick={() => choosePaymentMethod(option.id)}
-                              className={`relative flex w-full cursor-pointer items-center gap-3 rounded-xl p-4 text-left transition-all duration-400 ease-out ${
-                                isActive
-                                  ? "border-2 border-[#E87272] bg-gradient-to-br from-[#FAF5EF]/8 to-[#E87272]/8 shadow-[0_0_20px_rgba(232,114,114,0.25),_inset_0_1px_0_rgba(255,255,255,0.05)]"
-                                  : "border border-[#4A0E17]/20 bg-white/3 hover:border-[#E87272]/50 hover:bg-white/5 hover:shadow-[0_4px_16px_-4px_rgba(232,114,114,0.15)]"
-                              }`}
-                            >
-                              <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full border transition-all duration-300 ${
-                                isActive
-                                  ? "border-[#E87272] bg-gradient-to-br from-[#E87272] to-[#c85454] text-[#FAF5EF] shadow-[0_2px_8px_-2px_rgba(232,114,114,0.4)]"
-                                  : "border-[#4A0E17]/15 bg-white/3 text-[#FAF5EF]/80 hover:border-[#E87272]/40 hover:bg-white/5"
-                              }`}>
-                                {option.icon}
-                              </span>
-                              <span className="min-w-0 flex-1">
-                                <span className="block text-[12px] font-bold leading-tight text-[#FAF5EF] sm:text-[13px]">
-                                  {option.label}
-                                </span>
-                                <span className="mt-1 block text-[7px] font-semibold uppercase leading-tight tracking-[0.1em] text-[#FAF5EF]/45">
-                                  {option.detail}
-                                </span>
-                              </span>
-                              <span
-                                aria-hidden="true"
-                                className={`absolute right-3 top-1/2 -translate-y-1/2 flex h-5 w-5 items-center justify-center rounded-full border transition-all duration-300 ${
+                        <div
+                          role="radiogroup"
+                          aria-label="Payment method"
+                          aria-describedby="payment-help"
+                          className="grid grid-cols-2 gap-3"
+                        >
+                          {PAYMENT_OPTIONS.map((option) => {
+                            const isActive = paymentMethod === option.id;
+                            return (
+                              <button
+                                key={option.id}
+                                type="button"
+                                role="radio"
+                                aria-checked={isActive}
+                                aria-label={`Select ${option.label} for checkout`}
+                                onClick={() => choosePaymentMethod(option.id)}
+                                className={`relative flex w-full cursor-pointer items-center gap-3 rounded-xl p-4 text-left transition-all duration-400 ease-out ${
                                   isActive
-                                    ? "border-[#E87272] bg-[#E87272] text-[#FAF5EF] opacity-100 shadow-[0_0_0_2px_rgba(232,114,114,0.3)]"
-                                    : "border-[#4A0E17]/15 bg-transparent text-transparent opacity-60"
+                                    ? "border-2 border-[#E87272] bg-gradient-to-br from-[#FAF5EF]/8 to-[#E87272]/8 shadow-[0_0_20px_rgba(232,114,114,0.25),_inset_0_1px_0_rgba(255,255,255,0.05)]"
+                                    : "border border-[#4A0E17]/20 bg-white/3 hover:border-[#E87272]/50 hover:bg-white/5 hover:shadow-[0_4px_16px_-4px_rgba(232,114,114,0.15)]"
                                 }`}
                               >
-                                <CheckIcon className="h-3 w-3" />
-                              </span>
-                            </button>
-                          );
-                        })}
-                      </div>
-
-                      <p
-                        id="payment-help"
-                        aria-live="polite"
-                        className="mt-3 flex min-h-5 items-center gap-1.5 text-[9px] leading-relaxed text-[#FAF5EF]/50"
-                      >
-                        <LockIcon className="h-3 w-3 shrink-0" />
-                        {selectedPaymentOpt
-                          ? `${selectedPaymentOpt.label} selected — you'll confirm securely when you place your order.`
-                          : "Choose a payment method to continue."}
-                      </p>
-                      {checkoutErrors.payment && (
-                        <p role="alert" className="mt-1 text-[10px] font-semibold text-[#E58A8A]">
-                          {checkoutErrors.payment}
-                        </p>
-                      )}
-
-                      <div className="mt-4 flex items-center gap-2 rounded-xl border border-white/20 bg-white/5 px-3 py-2.5">
-                        <ShieldIcon className="h-4 w-4 shrink-0 text-[#FAF5EF]/60" />
-                        <p className="text-[8px] font-semibold uppercase leading-relaxed tracking-[0.1em] text-[#FAF5EF]/50">
-                          256-bit encrypted · Card details never stored by Sabar
-                        </p>
-                      </div>
-                    </fieldset>
-                  </div>
-
-                  <div className="relative">
-                    <div
-                      aria-hidden="true"
-                      className="animate-float pointer-events-none absolute -inset-2 rounded-[1.7rem] border border-white/40 bg-[#FAF5EF]/10 shadow-[0_22px_55px_-30px_rgba(74,59,66,0.5)] will-change-transform motion-reduce:animate-none sm:-inset-3"
-                    />
-                    <aside
-                      aria-labelledby="order-summary-heading"
-                      className="relative overflow-hidden rounded-2xl border border-[#4A0E17]/20 bg-black/20 backdrop-blur-sm p-6 shadow-[0_20px_50px_-25px_rgba(74,59,66,0.45)]"
-                    >
-                      <div className="relative flex items-start justify-between gap-3">
-                        <div>
-                          <p className="eyebrow flex items-center gap-2 text-[8px] text-[#FAF5EF]/45">
-                            <DaisyIcon className="h-3.5 w-3.5" /> Your edit
-                          </p>
-                          <h3
-                            id="order-summary-heading"
-                            className="mt-1.5 font-serif text-[1.65rem] italic leading-none text-[#FAF5EF]"
-                          >
-                            Order Summary
-                          </h3>
-                        </div>
-                        <span className="shrink-0 rounded-full border border-[#9EB79B]/50 bg-[#9EB79B]/35 px-2.5 py-1 text-[7px] font-bold uppercase tracking-[0.12em] text-[#FAF5EF]/70">
-                          {checkoutPieceCount} {checkoutPieceCount === 1 ? "piece" : "pieces"}
-                        </span>
-                      </div>
-
-                      <ul className="relative mt-6 max-h-[17rem] space-y-4 overflow-y-auto pr-1 no-scrollbar">
-                        {cartItems.map(({ product, quantity, size, lineKey }) => (
-                          <li
-                            key={lineKey}
-                            className="flex items-center gap-4 rounded-xl border border-[#4A0E17]/20 bg-white/5 p-3 transition-all duration-300 hover:bg-white/8"
-                          >
-                            <div className="relative h-[72px] w-[58px] shrink-0 overflow-hidden rounded-lg border border-[#4A0E17]/30 bg-[#FAF5EF]">
-                              <img
-                                src={product.image}
-                                alt={product.imageAlt}
-                                loading="eager"
-                                fetchPriority="high"
-                                decoding="async"
-                                width={product.imageWidth}
-                                height={product.imageHeight}
-                                className="h-full w-full object-cover transition-transform duration-500 ease-out hover:scale-105"
-                              />
-                              <span className="absolute bottom-0.5 right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#4A0E17] px-1 text-[7px] font-bold text-[#9EB79B]">
-                                {quantity}
-                              </span>
-                            </div>
-                            <div className="min-w-0 flex-1">
-                              <div className="flex items-start justify-between gap-2">
-                                <div className="min-w-0">
-                                  <p className="truncate font-serif text-[15px] italic leading-tight text-[#FAF5EF]">
-                                    {product.name}
-                                  </p>
-                                  <p className="mt-1 truncate text-[7px] font-semibold uppercase tracking-[0.1em] text-[#FAF5EF]/45">
-                                    {product.category} · {product.colour} · Size {size}
-                                  </p>
-                                </div>
-                                <div className="flex items-center gap-2">
-                                  <p className="shrink-0 text-[11px] font-bold text-[#FAF5EF] tabular-nums">
-                                    {formatMoney(product.price * quantity, currency)}
-                                  </p>
-                                  <button
-                                    type="button"
-                                    onClick={() => removeFromCart(lineKey)}
-                                    aria-label={`Remove ${product.name}, size ${size}, from your edit`}
-                                    className="flex h-7 w-7 items-center justify-center rounded-full text-[#FAF5EF]/40 transition hover:bg-white/10 hover:text-[#E87272] hover:scale-110"
-                                  >
-                                    <svg
-                                      className="h-4 w-4"
-                                      viewBox="0 0 24 24"
-                                      fill="none"
-                                      stroke="currentColor"
-                                      strokeWidth="2"
-                                      strokeLinecap="round"
-                                      strokeLinejoin="round"
-                                      aria-hidden="true"
-                                    >
-                                      <line x1="18" y1="6" x2="6" y2="18" />
-                                      <line x1="6" y1="6" x2="18" y2="18" />
-                                    </svg>
-                                  </button>
-                                </div>
-                              </div>
-                              <div className="mt-2 flex items-center gap-2">
-                                <div className="flex items-center rounded-full border border-[#4A0E17]/15 bg-white/5">
-                                  <button
-                                    type="button"
-                                    onClick={() => changeQuantity(lineKey, -1)}
-                                    disabled={quantity <= 1}
-                                    aria-label={`Decrease quantity of ${product.name}, size ${size}`}
-                                    className="flex h-7 w-7 items-center justify-center rounded-full text-[#FAF5EF]/60 transition hover:bg-white/10 hover:text-[#FAF5EF] disabled:cursor-not-allowed disabled:opacity-30"
-                                  >
-                                    <MinusIcon className="h-2.5 w-2.5" />
-                                  </button>
-                                  <span className="min-w-5 text-center text-[10px] font-bold tabular-nums text-[#FAF5EF]">
-                                    {quantity}
+                                <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full border transition-all duration-300 ${
+                                  isActive
+                                    ? "border-[#E87272] bg-gradient-to-br from-[#E87272] to-[#c85454] text-[#FAF5EF] shadow-[0_2px_8px_-2px_rgba(232,114,114,0.4)]"
+                                    : "border-[#4A0E17]/15 bg-white/3 text-[#FAF5EF]/80 hover:border-[#E87272]/40 hover:bg-white/5"
+                                }`}>
+                                  {option.icon}
+                                </span>
+                                <span className="min-w-0 flex-1">
+                                  <span className="block text-[12px] font-bold leading-tight text-[#FAF5EF] sm:text-[13px]">
+                                    {option.label}
                                   </span>
-                                  <button
-                                    type="button"
-                                    onClick={() => changeQuantity(lineKey, 1)}
-                                    aria-label={`Increase quantity of ${product.name}, size ${size}`}
-                                    className="flex h-7 w-7 items-center justify-center rounded-full text-[#FAF5EF]/60 transition hover:bg-white/10 hover:text-[#FAF5EF]"
-                                  >
-                                    <PlusIcon className="h-2.5 w-2.5" />
-                                  </button>
-                                </div>
-                                <span className="text-[7px] font-semibold uppercase tracking-[0.1em] text-[#FAF5EF]/35">
-                                  In your edit
+                                  <span className="mt-1 block text-[7px] font-semibold uppercase leading-tight tracking-[0.1em] text-[#FAF5EF]/45">
+                                    {option.detail}
+                                  </span>
+                                </span>
+                                <span
+                                  aria-hidden="true"
+                                  className={`absolute right-3 top-1/2 -translate-y-1/2 flex h-5 w-5 items-center justify-center rounded-full border transition-all duration-300 ${
+                                    isActive
+                                      ? "border-[#E87272] bg-[#E87272] text-[#FAF5EF] opacity-100 shadow-[0_0_0_2px_rgba(232,114,114,0.3)]"
+                                      : "border-[#4A0E17]/15 bg-transparent text-transparent opacity-60"
+                                  }`}
+                                >
+                                  <CheckIcon className="h-3 w-3" />
+                                </span>
+                              </button>
+                            );
+                          })}
+                        </div>
+
+                        <p
+                          id="payment-help"
+                          aria-live="polite"
+                          className="mt-3 flex min-h-5 items-center gap-1.5 text-[9px] leading-relaxed text-[#FAF5EF]/50"
+                        >
+                          {selectedPaymentOpt
+                            ? `${selectedPaymentOpt.label} selected ·” you'll confirm securely when you place your order.`
+                            : "Choose a payment method to continue."}
+                        </p>
+                        {checkoutErrors.payment && (
+                          <p role="alert" className="mt-1 text-[10px] font-semibold text-[#E58A8A]">
+                            {checkoutErrors.payment}
+                          </p>
+                        )}
+                      </fieldset>
+                    </div>
+
+                    {/* RIGHT ·” ORDER SUMMARY */}
+                    <div className="relative">
+                      <div
+                        aria-hidden="true"
+                        className="animate-float pointer-events-none absolute -inset-2 rounded-[1.7rem] border border-white/40 bg-[#FAF5EF]/10 shadow-[0_22px_55px_-30px_rgba(74,59,66,0.5)] will-change-transform motion-reduce:animate-none sm:-inset-3"
+                      />
+                      <aside
+                        aria-labelledby="order-summary-heading"
+                        className="relative overflow-hidden rounded-2xl border border-[#4A0E17]/20 bg-black/20 backdrop-blur-sm p-6 shadow-[0_20px_50px_-25px_rgba(74,59,66,0.45)]"
+                      >
+                        <div className="relative flex items-start justify-between gap-3">
+                          <div>
+                            <h3
+                              id="order-summary-heading"
+                              className="mt-1.5 font-serif text-[1.65rem] italic leading-none text-[#FAF5EF]"
+                            >
+                              Order Summary
+                            </h3>
+                          </div>
+                        </div>
+
+                        <ul className="relative mt-6 max-h-[17rem] space-y-4 overflow-y-auto pr-1 no-scrollbar">
+                          {cartItems.map(({ product, quantity, size, lineKey }) => (
+                            <li
+                              key={lineKey}
+                              className="flex items-center gap-4 rounded-xl border border-[#4A0E17]/20 bg-white/5 p-3 transition-all duration-300 hover:bg-white/8"
+                            >
+                              <div className="relative h-[72px] w-[58px] shrink-0 overflow-hidden rounded-lg border border-[#4A0E17]/30 bg-[#FAF5EF]">
+                                <img
+                                  src={product.image}
+                                  alt={product.imageAlt}
+                                  loading="eager"
+                                  fetchPriority="high"
+                                  decoding="async"
+                                  width={product.imageWidth}
+                                  height={product.imageHeight}
+                                  className="h-full w-full object-cover transition-transform duration-500 ease-out hover:scale-105"
+                                />
+                                <span className="absolute bottom-0.5 right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#4A0E17] px-1 text-[7px] font-bold text-[#9EB79B]">
+                                  {quantity}
                                 </span>
                               </div>
-                            </div>
-                          </li>
-                        ))}
-                      </ul>
+                              <div className="min-w-0 flex-1">
+                                <div className="flex items-start justify-between gap-2">
+                                  <div className="min-w-0">
+                                    <p className="truncate font-serif text-[15px] italic leading-tight text-[#FAF5EF]">
+                                      {product.name}
+                                    </p>
+                                    <p className="mt-1 truncate text-[7px] font-semibold uppercase tracking-[0.1em] text-[#FAF5EF]/45">
+                                      {product.category} · {product.colour} · Size {size}
+                                    </p>
+                                  </div>
+                                  <div className="flex items-center gap-2">
+                                    <p className="shrink-0 text-[11px] font-bold text-[#FAF5EF] tabular-nums">
+                                      {formatMoney(product.price * quantity, currency)}
+                                    </p>
+                                    <button
+                                      type="button"
+                                      onClick={() => removeFromCart(lineKey)}
+                                      aria-label={`Remove ${product.name}, size ${size}`}
+                                      className="flex h-7 w-7 items-center justify-center rounded-full text-[#FAF5EF]/40 transition hover:bg-white/10 hover:text-[#E87272] hover:scale-110"
+                                    >
+                                      <svg
+                                        className="h-4 w-4"
+                                        viewBox="0 0 24 24"
+                                        fill="none"
+                                        stroke="currentColor"
+                                        strokeWidth="2"
+                                        strokeLinecap="round"
+                                        strokeLinejoin="round"
+                                        aria-hidden="true"
+                                      >
+                                        <line x1="18" y1="6" x2="6" y2="18" />
+                                        <line x1="6" y1="6" x2="18" y2="18" />
+                                      </svg>
+                                    </button>
+                                  </div>
+                                </div>
+                                <div className="mt-2 flex items-center gap-2">
+                                  <div className="flex items-center rounded-full border border-[#4A0E17]/15 bg-white/5">
+                                    <button
+                                      type="button"
+                                      onClick={() => changeQuantity(lineKey, -1)}
+                                      disabled={quantity <= 1}
+                                      aria-label={`Decrease quantity of ${product.name}, size ${size}`}
+                                      className="flex h-7 w-7 items-center justify-center rounded-full text-[#FAF5EF]/60 transition hover:bg-white/10 hover:text-[#FAF5EF] disabled:cursor-not-allowed disabled:opacity-30"
+                                    >
+                                      <MinusIcon className="h-2.5 w-2.5" />
+                                    </button>
+                                    <span className="min-w-5 text-center text-[10px] font-bold tabular-nums text-[#FAF5EF]">
+                                      {quantity}
+                                    </span>
+                                    <button
+                                      type="button"
+                                      onClick={() => changeQuantity(lineKey, 1)}
+                                      aria-label={`Increase quantity of ${product.name}, size ${size}`}
+                                      className="flex h-7 w-7 items-center justify-center rounded-full text-[#FAF5EF]/60 transition hover:bg-white/10 hover:text-[#FAF5EF]"
+                                    >
+                                      <PlusIcon className="h-2.5 w-2.5" />
+                                    </button>
+                                  </div>
+                                </div>
+                              </div>
+                            </li>
+                          ))}
+                        </ul>
 
-                      <div className="relative mt-6 p-5 rounded-xl border border-[#9EB79B]/30 bg-gradient-to-br from-[#9EB79B]/8 to-transparent">
-                        <p className="flex items-center gap-2 text-[7px] font-bold uppercase tracking-[0.14em] text-[#FAF5EF]/65 mb-3">
-                          <TruckIcon className="h-3 w-3" /> Delivery Method
-                        </p>
-                        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-                          <div className="flex items-center gap-3">
-                            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#9EB79B]/15 text-[#9EB79B]">
-                              <TruckIcon className="h-4.5 w-4.5" />
-                            </span>
-                            <div>
-                              <p className="text-[10px] font-bold text-[#FAF5EF]">Free Shipping</p>
-                              <p className="text-[7px] font-semibold uppercase tracking-[0.1em] text-[#FAF5EF]/45">3 to 5 Business Days</p>
+                        <div className="relative mt-6 p-5 rounded-xl border border-[#9EB79B]/30 bg-gradient-to-br from-[#9EB79B]/8 to-transparent">
+                          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                            <div className="flex items-center gap-3 px-5 py-4">
+                              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#9EB79B]/15 text-[#9EB79B]">
+                                <TruckIcon className="h-4.5 w-4.5" />
+                              </span>
+                              <div>
+                                <p className="text-[10px] font-bold text-[#FAF5EF]">Complimentary Shipping</p>
+                              </div>
                             </div>
                           </div>
-                          <span className="shrink-0 rounded-full bg-[#9EB79B]/15 px-3 py-1 text-[7px] font-bold uppercase tracking-[0.12em] text-[#FAF5EF]">Free</span>
                         </div>
-                      </div>
 
-                      <div className="relative mt-6 space-y-2.5 border-t border-[#4A0E17]/15 pt-4 text-[11px] text-[#FAF5EF]/70">
-                        <div className="flex items-center justify-between gap-3">
-                          <span>Subtotal</span>
-                          <span className="font-bold text-[#FAF5EF] tabular-nums">
-                            {formatMoney(checkoutSubtotalAed, currency)}
-                          </span>
+                        <div className="relative mt-6 space-y-4 border-t border-[#4A0E17]/15 pt-4 text-[11px] text-[#FAF5EF]/70">
+                          <div className="flex items-center justify-between gap-3 py-2">
+                            <span>Subtotal</span>
+                            <span className="font-bold text-[#FAF5EF] tabular-nums">
+                              {formatMoney(checkoutSubtotalAed, currency)}
+                            </span>
+                          </div>
+                          <div className="flex items-center justify-between gap-3 py-2">
+                            <span>Shipping</span>
+                            <span className="flex items-center gap-1 font-semibold text-[#FAF5EF] whitespace-nowrap">
+                              <DaisyIcon className="h-3 w-3 shrink-0" /> Complimentary
+                            </span>
+                          </div>
+                          <div className="flex items-center justify-between gap-3 py-2">
+                            <span>Taxes</span>
+                            <span className="font-semibold text-[#FAF5EF]">Included</span>
+                          </div>
                         </div>
-                        <div className="flex items-center justify-between gap-3">
-                          <span>Shipping</span>
-                          <span className="flex items-center gap-1 font-semibold text-[#FAF5EF]">
-                            <DaisyIcon className="h-3 w-3" /> Complimentary
-                          </span>
-                        </div>
-                        <div className="flex items-center justify-between gap-3">
-                          <span>Taxes</span>
-                          <span className="font-semibold text-[#FAF5EF]">Included</span>
-                        </div>
-                      </div>
 
-                      <div className="relative mt-5 flex items-end justify-between gap-3 border-t border-[#4A0E17]/20 pt-4">
-                        <span className="text-[9px] font-bold uppercase tracking-[0.18em] text-[#FAF5EF]/55">
-                          Total
-                        </span>
-                        <div className="text-right">
-                          <p
-                            className="font-serif text-[2rem] font-semibold leading-none text-[#FAF5EF] tabular-nums"
-                            aria-live="polite"
+                        <div className="relative mt-5 flex items-end justify-between gap-3 border-t border-[#4A0E17]/20 pt-4">
+                          <span className="text-[9px] font-bold uppercase tracking-[0.18em] text-[#FAF5EF]/55">
+                            Total
+                          </span>
+                          <div className="text-right">
+                            <p
+                              className="font-serif text-[2rem] font-semibold leading-none text-[#FAF5EF] tabular-nums"
+                              aria-live="polite"
+                            >
+                              {checkoutTotalLabel}
+                            </p>
+                            <p className="mt-1 text-[7px] font-semibold uppercase tracking-[0.12em] text-[#FAF5EF]/40">
+                              VAT INCL
+                            </p>
+                          </div>
+                        </div>
+
+                        {/* Place Order Button ·” perfectly centered, elegant glow */}
+                        <div className="mt-4 mb-4">
+                          <button
+                            type="submit"
+                            aria-label={`Place order for ${checkoutTotalLabel}`}
+                            className="group relative flex h-14 items-center justify-center gap-2 rounded-full bg-white px-6 py-4 text-sm font-bold tracking-wide text-black shadow-[0_4px_16px_-4px_rgba(255,255,255,0.35),_inset_0_1px_0_rgba(255,255,255,0.15)] transition-all duration-300 hover:scale-[1.01] hover:shadow-[0_8px_24px_-6px_rgba(255,255,255,0.5),_inset_0_1px_0_rgba(255,255,255,0.2)] w-full"
                           >
-                            {checkoutTotalLabel}
-                          </p>
-                          <p className="mt-1 text-[7px] font-semibold uppercase tracking-[0.12em] text-[#FAF5EF]/40">
-                            VAT included
-                          </p>
-                        </div>
-                      </div>
-
-                      <button
-                        type="submit"
-                        disabled={isProcessing}
-                        aria-label={isProcessing ? "Processing payment..." : `Place order for ${checkoutTotalLabel}`}
-                        className={`group relative flex min-h-[52px] items-center justify-center gap-2 rounded-xl px-6 py-4 text-sm font-bold tracking-wide transition-all duration-300 w-full mt-6 ${
-                          isProcessing
-                            ? "bg-gradient-to-r from-[#4A0E17] via-[#2B070D] to-[#4A0E17] text-[#FAF5EF]/70 cursor-not-allowed"
-                            : "bg-white text-black shadow-[0_4px_16px_-4px_rgba(255,255,255,0.35),_inset_0_1px_0_rgba(255,255,255,0.15)] hover:scale-[1.01] hover:shadow-[0_8px_24px_-6px_rgba(255,255,255,0.5),_inset_0_1px_0_rgba(255,255,255,0.2)]"
-                        }`}
-                      >
-                        {isProcessing ? (
-                          <>
-                            <span className="animate-spin inline-block w-5 h-5 border-2 border-[#FAF5EF]/30 border-t-[#FAF5EF] rounded-full mr-2" />
-                            <span>Processing...</span>
-                          </>
-                        ) : (
-                          <>
                             Place Order
-                            <ArrowUpRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" aria-hidden="true" />
-                          </>
-                        )}
-                      </button>
-
-                      <div className="relative mt-4 flex items-center justify-between gap-2 border-t border-[#4A0E17]/10 pt-3">
-                        <span className="flex items-center gap-1 text-[7px] font-bold uppercase tracking-[0.12em] text-[#FAF5EF]/45">
-                          <ShieldIcon className="h-3 w-3" /> SSL secured
-                        </span>
-                        <span className="text-[7px] font-semibold uppercase tracking-[0.1em] text-[#FAF5EF]/40">
-                          Apple Pay · Visa · COD
-                        </span>
-                      </div>
-
-                      <p className="relative mt-4 flex items-center justify-center gap-1.5 text-center text-[8px] font-semibold uppercase tracking-[0.1em] text-[#FAF5EF]/45">
-                        <TruckIcon className="h-3.5 w-3.5" /> UAE delivery in 3–5 working days
-                      </p>
-                    </aside>
-
-                    <div className="relative mt-4 rounded-xl border border-white/20 bg-white/5 px-4 py-3.5">
-                      <div className="flex items-center gap-3">
-                        <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[#4A0E17]/10 bg-[#FAF5EF]/10 text-[#FAF5EF]">
-                          <FlamingoMark className="h-4.5 w-4.5" />
-                        </span>
-                        <div className="flex-1 min-w-0">
-                          <p className="text-[9px] font-bold uppercase tracking-[0.12em] text-[#FAF5EF]/70">Prefer a personal touch?</p>
-                          <p className="mt-1 text-[9px] leading-[1.65] text-[#FAF5EF]/50">Our Dubai stylists can size, gift-wrap and arrange your delivery personally.</p>
+                            <ArrowUpRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" />
+                          </button>
                         </div>
-                        <a
-                          href="https://wa.me/971XXXXXXXXX?text=Hi,%20I%20need%20styling%20advice"
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          aria-label="WhatsApp a Sabar stylist for checkout assistance"
-                          className="group/stylist inline-flex shrink-0 items-center gap-1 text-[8px] font-bold uppercase tracking-[0.12em] text-[#FAF5EF]/70 transition hover:text-[#FAF5EF]"
-                        >
-                          <span className="link-underline">Ask a stylist</span>
-                          <ArrowUpRight className="h-3 w-3 transition-colors duration-300 group-hover/stylist:-translate-y-0.5 group-hover/stylist:translate-x-0.5" />
-                        </a>
-                      </div>
-                      <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1.5 border-t border-[#4A0E17]/10 pt-2.5 sm:gap-x-4">
-                        <span className="flex items-center gap-1.5 text-[8px] font-semibold text-[#FAF5EF]/45">
-                          <MailIcon className="h-3 w-3" /> sabrbysimran@gmail.com
-                        </span>
-                        <span className="flex items-center gap-1.5 text-[8px] font-semibold text-[#FAF5EF]/45">
-                          <MapPinIcon className="h-3 w-3" /> +971 4 000 0000
-                        </span>
-                        <span className="ml-auto flex items-center gap-1.5 text-[8px] font-semibold uppercase tracking-[0.08em] text-[#FAF5EF]/45">
-                          <DaisyIcon className="h-3 w-3" /> Gift notes available
-                        </span>
-                      </div>
+                      </aside>
                     </div>
+                  </form>
+
+                <div className="relative mt-8 flex flex-col gap-4 border-t border-[#4A0E17]/15 pt-6 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+                    {[
+                      { icon: TruckIcon, label: "Complimentary delivery" },
+                      { icon: ShieldIcon, label: "14-day considered returns" },
+                      { icon: LockIcon, label: "Private & protected" },
+                    ].map(({ icon: TrustIcon, label }) => (
+                      <span key={label} className="flex items-center gap-2 text-[8px] font-bold uppercase tracking-[0.12em] text-[#FAF5EF]/50">
+                        <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#9EB79B]/40 text-[#FAF5EF]">
+                          <TrustIcon className="h-3.5 w-3.5" />
+                        </span>
+                        {label}
+                      </span>
+                    ))}
                   </div>
-                </form>
+                </div>
               </div>
             </Reveal>
           </div>
         </section>
       </main>
 
-      <footer id="contact" className="relative overflow-hidden bg-[#4A0E17] pb-16 pt-14 sm:pb-3 sm:pt-16">
-        <Reveal className="relative mx-auto max-w-[1240px] px-5 sm:px-8 lg:px-10" threshold={0.05}>
-          <div className="grid gap-10 border-t border-[#4A0E17]/20 pb-12 pt-12 sm:grid-cols-2 lg:grid-cols-[1.35fr_0.75fr_0.75fr_0.75fr_0.75fr] lg:gap-12">
-            <div>
-              <Wordmark size="md" href="/" ariaLabel="Sabr by Simran — back to top" />
-              <p className="mt-5 max-w-[29ch] text-[12px] font-normal leading-[1.8] text-[#FAF5EF]/70">
-                Quietly luxurious pieces for the woman writing her own story. Designed and hand-finished
-                in Dubai, under the Daisy Dreams sky.
-              </p>
-              <div className="mt-5 space-y-2">
-                <a
-                  href="mailto:sabrbysimran@gmail.com"
-                  aria-label="Email the Sabar atelier"
-                  className="flex items-center gap-2 text-[11px] font-medium text-[#FAF5EF]/65 transition hover:text-[#FAF5EF]"
-                >
-                  <MailIcon className="h-3.5 w-3.5" /> sabrbysimran@gmail.com
-                </a>
-                <p className="flex items-center gap-2 text-[11px] font-medium text-[#FAF5EF]/65">
-                  <MapPinIcon className="h-3.5 w-3.5" /> Dubai Design District, UAE
-                </p>
-              </div>
-              <ul className="mt-5 flex items-center gap-2" aria-label="Social media">
-                {[
-                  { label: "Instagram", href: "https://instagram.com", icon: SparkleIcon },
-                  { label: "Pinterest", href: "https://pinterest.com", icon: LeafIcon },
-                  { label: "TikTok", href: "https://tiktok.com", icon: DaisyIcon },
-                ].map(({ label, href, icon: SocialIcon }) => (
-                  <li key={label}>
-                    <a
-                      href={href}
-                      target="_blank"
-                      rel="noreferrer"
-                      aria-label={`Sabr by Simran on ${label}`}
-                      className="flex h-8 w-8 items-center justify-center rounded-full border border-[#4A0E17]/15 bg-[#FAF5EF]/10 text-[#FAF5EF]/65 transition hover:border-darkText/35 hover:bg-[#FAF5EF] hover:text-[#FAF5EF]"
-                    >
-                      <SocialIcon className="h-3.5 w-3.5" />
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            </div>
+        <Footer currency="AED" />
 
-            <nav aria-label="Customer Care">
-              <h3 className="text-[8px] font-bold uppercase tracking-[0.22em] text-[#FAF5EF]/50">Customer Care</h3>
-              <ul className="mt-4 space-y-2.5">
-                <li><a href="mailto:hello@sabarbysimran.ae" className="link-underline text-[11px] font-medium text-[#FAF5EF]/65 transition-colors duration-300 hover:text-[#FAF5EF]">Contact the atelier</a></li>
-                <li><a href="mailto:hello@sabarbysimran.ae?subject=Private%20fitting" className="link-underline text-[11px] font-medium text-[#FAF5EF]/65 transition-colors duration-300 hover:text-[#FAF5EF]">Book a private fitting</a></li>
-                <li><a href="#collection" className="link-underline text-[11px] font-medium text-[#FAF5EF]/65 transition-colors duration-300 hover:text-[#FAF5EF]">The Premiere</a></li>
-              </ul>
-            </nav>
 
-            <nav aria-label="Store Policies">
-              <h3 className="text-[8px] font-bold uppercase tracking-[0.22em] text-[#FAF5EF]/50">Store Policies</h3>
-              <ul className="mt-4 space-y-2.5">
-                <li><a href="#checkout" className="link-underline text-[11px] font-medium text-[#FAF5EF]/65 transition-colors duration-300 hover:text-[#FAF5EF]">Shipping & delivery</a></li>
-                <li><a href="#checkout" className="link-underline text-[11px] font-medium text-[#FAF5EF]/65 transition-colors duration-300 hover:text-[#FAF5EF]">Returns & exchanges</a></li>
-                <li><a href="#contact" className="link-underline text-[11px] font-medium text-[#FAF5EF]/65 transition-colors duration-300 hover:text-[#FAF5EF]">Privacy & terms</a></li>
-              </ul>
-            </nav>
 
-            <nav aria-label="Order Tracking">
-              <h3 className="text-[8px] font-bold uppercase tracking-[0.22em] text-[#FAF5EF]/50">Order Tracking</h3>
-              <ul className="mt-4 space-y-2.5">
-                <li><a href="mailto:hello@sabarbysimran.ae?subject=Order%20tracking" className="link-underline text-[11px] font-medium text-[#FAF5EF]/65 transition-colors duration-300 hover:text-[#FAF5EF]">Track your order</a></li>
-                <li><a href="mailto:hello@sabarbysimran.ae?subject=Return" className="link-underline text-[11px] font-medium text-[#FAF5EF]/65 transition-colors duration-300 hover:text-[#FAF5EF]">Start a return</a></li>
-                <li><a href="#checkout" className="link-underline text-[11px] font-medium text-[#FAF5EF]/65 transition-colors duration-300 hover:text-[#FAF5EF]">Payment security</a></li>
-              </ul>
-            </nav>
 
-            <nav aria-label="Contact Us">
-              <h3 className="text-[8px] font-bold uppercase tracking-[0.22em] text-[#FAF5EF]/50">Contact Us</h3>
-              <ul className="mt-4 space-y-2.5">
-                <li>
-                  <button
-                    type="button"
-                    className="link-underline text-[11px] font-medium text-[#FAF5EF]/65 transition-colors duration-300 hover:text-[#FAF5EF] w-full text-left"
-                    data-policy="return"
-                  >
-                    Return & Exchange Policy
-                  </button>
-                </li>
-                <li>
-                  <button
-                    type="button"
-                    className="link-underline text-[11px] font-medium text-[#FAF5EF]/65 transition-colors duration-300 hover:text-[#FAF5EF] w-full text-left"
-                    data-policy="shipping"
-                  >
-                    Shipping Policy
-                  </button>
-                </li>
-              </ul>
-            </nav>
-          </div>
 
-          <div className="flex flex-col gap-4 border-t border-[#4A0E17]/20 py-6 sm:flex-row sm:items-center sm:justify-between">
-            <p className="text-[9px] font-semibold uppercase tracking-[0.12em] text-[#FAF5EF]/55">
-              © 2026 Sabr by Simran. All rights reserved.
-            </p>
-            <div className="flex flex-wrap items-center gap-3 text-[8px] font-semibold uppercase tracking-[0.14em] text-[#FAF5EF]/50">
-              <span className="flex items-center gap-1.5"><FlamingoMark className="h-4 w-4" /> Dubai, UAE</span>
-              <span aria-hidden="true">·</span>
-              <span>Prices in {currency}</span>
-              <span aria-hidden="true">·</span>
-              <a
-                href="/admin"
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label="Admin Portal — Client Login"
-                className="inline-flex items-center gap-1 text-[#FAF5EF]/60 transition hover:text-[#FAF5EF]"
-              >
-                <LockIcon className="h-3 w-3" /> Admin Portal
-                <ArrowUpRight className="h-3 w-3 -rotate-45" />
-              </a>
-              <span aria-hidden="true">·</span>
-              <a
-                href="/"
-                aria-label="Back to top"
-                className="inline-flex items-center gap-1 text-[#FAF5EF]/60 transition hover:text-[#FAF5EF]"
-              >
-                Back to top <ArrowUpRight className="h-3 w-3 -rotate-45" />
-              </a>
-            </div>
-          </div>
-        </Reveal>
-      </footer>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
       {toast && (
         <div
           key={toast.id}
           role="status"
           aria-live="polite"
-          className="animate-toast-in fixed bottom-[5.75rem] left-1/2 z-[80] flex w-[calc(100%-2rem)] max-w-[420px] -translate-x-1/2 items-center gap-3 rounded-[1.35rem] border border-[#4A0E17]/20 bg-[#4A0E17]/95 px-4 py-3 shadow-[0_18px_50px_-18px_rgba(74,59,66,0.5)] backdrop-blur-xl sm:bottom-6 sm:left-auto sm:right-24 sm:w-auto sm:translate-x-0"
+          className="animate-toast-in fixed bottom-[calc(5.75rem+env(safe-area-inset-bottom,0px))] left-1/2 z-[80] flex w-[calc(100%-2rem)] max-w-[420px] -translate-x-1/2 items-center gap-3 rounded-[1.35rem] border border-[#4A0E17]/20 bg-[#4A0E17]/95 px-4 py-3 shadow-[0_18px_50px_-18px_rgba(74,59,66,0.5)] backdrop-blur-xl sm:bottom-[calc(1.5rem+env(safe-area-inset-bottom,0px))] sm:left-auto sm:right-24 sm:w-auto sm:translate-x-0"
         >
           <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#9EB79B]/70 text-[#FAF5EF]">
             <SparkleIcon className="h-4 w-4" />

@@ -47,7 +47,7 @@ export const PRODUCTS: Product[] = [
     note: "Bias-cut liquid satin with a hand-draped neckline.",
     description:
       "The coat is crafted from a richly textured tweed fabric, woven with black, white and subtle lilac hues. It features dramatic black feather cuffs that add volume to the movement, complemented by a gold-toned brooch for an elegant, statement finish.",
-    sizes: ["S", "M", "L", "XL"],
+    sizes: ["S", "M", "L"],
     badge: "Signature",
     microcopy: "A silhouette of its own",
   },
@@ -64,7 +64,7 @@ export const PRODUCTS: Product[] = [
     note: "A soft rose column, finished with a sculptural bow.",
     description:
       "A soft, multicoloured tweed fabric with a delicate woven texture, featuring subtle pastel tones and a refined shimmer. Pearl detailing along the edges adds an elegant, feminine finish.",
-    sizes: ["S", "M", "L", "XL"],
+    sizes: ["S", "M", "L"],
     badge: "New in",
     microcopy: "The new feminine",
   },
@@ -81,7 +81,7 @@ export const PRODUCTS: Product[] = [
     note: "Sharp, feminine tailoring in a warm chocolate palette.",
     description:
       "A refined textured tweed fabric with subtle shimmer, finished with voluminous black feather creating a bold yet elegant silhouette. complemented by a gold-toned brooch for an elegant, statement finish.",
-    sizes: ["S", "M", "L", "XL"],
+    sizes: ["S", "M", "L"],
     badge: "Limited",
     microcopy: "The details do the talking",
   },
@@ -91,14 +91,14 @@ export const PRODUCTS: Product[] = [
     price: 1800,
     category: "Tweed",
     colour: "Creme bouclette",
-    image: "/the-coco-4.jpg",
+    image: "/the-coco-1 (2).jpg",
     imageAlt: "The Coco - cream bouclée tweed jacket and skirt set with gold buttons",
     imageWidth: 1200,
     imageHeight: 1600,
     note: "Cream bouclette and pearl detailing, made to be kept.",
     description:
       "Crafted from a textured tweed fabric, paired with luxurious black feather detailing.",
-    sizes: ["S", "M", "L", "XL"],
+    sizes: ["S", "M", "L"],
     microcopy: "An edit worth remembering",
   },
 ];
@@ -124,9 +124,9 @@ export function cartLineKey(productId: string, size: string) {
   return `${productId}::${size}`;
 }
 
-// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// --------------------------------------------------------------
 // Supabase order types & service
-// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// --------------------------------------------------------------
 
 export type OrderStatus = "pending" | "confirmed" | "shipped" | "delivered";
 
@@ -156,10 +156,10 @@ export type PlaceOrderInput = {
   items: Array<{ productId: string; name: string; quantity: number; size: string }>;
 };
 
-// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// --------------------------------------------------------------
 // Dynamic product catalog — fetches from Supabase if configured
 // Falls back to static PRODUCTS if DB is empty or not set up
-// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// --------------------------------------------------------------
 
 interface SupabaseProductRow {
   id: string;

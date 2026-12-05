@@ -4,6 +4,7 @@
   useMemo,
   useState,
 } from "react";
+import { Link } from "react-router-dom";
 import { useParams, useNavigate } from "react-router-dom";
 import { useCart } from "@/contexts/CartContext";
 import { Wordmark } from "@/components/Brand";
@@ -27,6 +28,8 @@ import { PRODUCTS, formatMoney } from "@/data/shop";
 import { getSizeChart, SIZE_CHART_NOTE, productIdsWithCharts, SizeChartRow, CocoSizeChartRow } from "@/data/size-chart";
 import { Reveal } from "@/components/Reveal";
 import { createPortal } from "react-dom";
+import Navbar from "@/components/Navbar";
+import Footer from "@/components/Footer";
 
 type ToastMessage = { id: number; message: string; action?: "bag" };
 
@@ -36,7 +39,7 @@ const GALLERY_IMAGES: Record<string, string[]> = {
     "/the-black-swan-1.jpg",
     "/the-black-swan-2.jpg",
     "/the-black-swan-3.jpg",
-    "/the-black-swan-4.jpg",
+    "/Black swan 4.JPG",
   ],
   "eclat": [
     "/the-eclat-1.jpg",
@@ -48,13 +51,13 @@ const GALLERY_IMAGES: Record<string, string[]> = {
     "/the-espresso-1.jpg",
     "/the-espresso-2.jpg",
     "/the-espresso-3.jpg",
-    "/the-espresso-4.jpg",
+    "/The expresso-4.JPG",
   ],
   "coco": [
-    "/the-coco-4.jpg",
-    "/the-coco-1.jpg",
+    "/the-coco-1 (2).jpg",
     "/the-coco-2.jpg",
-    "/the-coco-3.jpg",
+    "/The Coco-3.png",
+    "/the-coco-4.jpg",
   ],
 };
 
@@ -243,12 +246,12 @@ export default function ProductDetail() {
 
   return (
     <div id="product-detail" className="relative min-h-screen overflow-x-hidden bg-[#4A0E17] text-[#FAF5EF]">
-      <a
-        href="#main-content"
+      <Link
+        to="/"
         className="sr-only z-[130] rounded-full bg-[#FAF5EF] px-5 py-3 text-xs font-bold text-[#FAF5EF] focus:not-sr-only focus:fixed focus:left-4 focus:top-4"
       >
         Skip to content
-      </a>
+      </Link>
 
       {/* PRELOADER — handled by LoadingScreen at App level, this is a fallback */}
       <div
@@ -287,56 +290,12 @@ export default function ProductDetail() {
       )}
 
       {/* FLOATING NAVBAR */}
-      <header className="fixed inset-x-0 z-50 px-3 top-3.5 sm:px-5 sm:top-5">
-        <nav aria-label="Primary navigation" className="liquid-glass-nav relative z-50 mx-auto flex max-w-[1240px] items-center justify-between gap-3 rounded-full px-3 py-2.5 sm:px-5 lg:px-6">
-          <span className="shrink-0 md:hidden">
-            <Wordmark size="sm" ariaLabel="Sabr by Simran - return to top" />
-          </span>
-          <span className="hidden shrink-0 md:block">
-            <Wordmark size="md" ariaLabel="Sabr by Simran - return to top" />
-          </span>
-
-          <div className="hidden flex-1 items-center justify-center gap-8 md:flex lg:gap-11">
-            <a href="/" aria-label="Back to home" className="link-underline eyebrow flex items-center gap-2 text-[9px] text-[#FAF5EF]/75 transition-colors duration-300 hover:text-[#FAF5EF]">
-              <span className="h-1 w-1 rounded-full bg-[#4A0E17]/50" aria-hidden="true" />
-              Home
-            </a>
-            <a href="#collection" aria-label="The Premiere collection" className="link-underline eyebrow flex items-center gap-2 text-[9px] text-[#FAF5EF]/75 transition-colors duration-300 hover:text-[#FAF5EF]">
-              <span className="h-1 w-1 rounded-full bg-[#4A0E17]/50" aria-hidden="true" />
-              The Premiere
-            </a>
-          </div>
-
-          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
-            <button
-              type="button"
-              onClick={() => navigate(-1)}
-              aria-label="Go back"
-              className="flex h-9 w-9 items-center justify-center rounded-full border border-[#4A0E17]/30 bg-[#FAF5EF]/10 text-[#FAF5EF]/75 transition hover:border-[#4A0E17]/50 hover:bg-[#FAF5EF]/10 hover:text-[#FAF5EF] sm:h-10 sm:w-10"
-            >
-              <ChevronLeft className="h-4 w-4" />
-            </button>
-            {/* Cart button with badge */}
-            <button
-              type="button"
-              onClick={openCart}
-              aria-label="Open bag"
-              className="relative flex h-10 w-10 items-center justify-center rounded-full border border-[#FAF5EF]/12 bg-[#FAF5EF]/10 text-[#FAF5EF] transition hover:border-[#FAF5EF]/40 hover:bg-[#FAF5EF]/20 hover:text-[#FAF5EF]"
-            >
-              <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <circle cx="9" cy="21" r="1" />
-                <circle cx="20" cy="21" r="1" />
-                <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6" />
-              </svg>
-              {cartCount > 0 && (
-                <span className="absolute -top-1 -right-1 flex h-5 w-5 items-center justify-center rounded-full bg-[#E87272] text-[9px] font-bold text-[#FAF5EF]">
-                  {cartCount > 9 ? "9+" : cartCount}
-                </span>
-              )}
-            </button>
-          </div>
-        </nav>
-      </header>
+      <Navbar
+        cartCount={cartCount}
+        onOpenCart={openCart}
+        showBackArrow={true}
+        onBack={() => navigate(-1)}
+      />
 
       <main id="main-content">
         {/* PRODUCT GALLERY + DETAILS */}
@@ -344,7 +303,7 @@ export default function ProductDetail() {
           <div className="mx-auto max-w-[1340px] px-5 sm:px-8 lg:px-10">
             <Reveal variant="fade" className="mb-8">
               <a
-                href="#collection"
+                href="/"
                 aria-label="Back to The Premiere"
                 className="link-underline eyebrow flex items-center gap-2 text-[9px] text-[#FAF5EF]/55 transition-colors duration-300 hover:text-[#FAF5EF]"
                 onClick={(e) => {
@@ -357,7 +316,7 @@ export default function ProductDetail() {
               </a>
             </Reveal>
 
-            <div className="grid gap-8 lg:grid-cols-[55%_45%] lg:items-start lg:gap-12 xl:gap-16">
+            <div className="grid gap-8 lg:grid-cols-[55%_45%] lg:items-start lg:gap-12 xl:gap-16 md:grid-cols-1">
               {/* LEFT — GALLERY (55%) */}
               <Reveal variant="fade" className="relative">
                 <div className="relative aspect-[4/5] overflow-hidden rounded-xl">
@@ -600,82 +559,7 @@ export default function ProductDetail() {
       </main>
 
       {/* FOOTER */}
-      <footer id="contact" className="relative scroll-mt-[140px] overflow-hidden bg-[#4A0E17] pb-16 pt-14 sm:pb-3 sm:pt-16">
-        <Reveal className="relative mx-auto max-w-[1240px] px-5 sm:px-8 lg:px-10" threshold={0.05}>
-          <div className="grid gap-10 border-t border-[#4A0E17]/20 pb-12 pt-12 sm:grid-cols-2 lg:grid-cols-[1.35fr_0.75fr_0.75fr_0.75fr] lg:gap-12">
-            <div>
-              {/* Logo removed - only logo.jpeg is used via Wordmark component which renders it */}
-              <p className="mt-5 max-w-[29ch] text-[12px] font-normal leading-[1.8] text-[#FAF5EF]/70">
-                Quietly luxurious pieces for the woman writing her own story. Designed and hand-finished
-                in Dubai.
-              </p>
-              <div className="mt-5 space-y-2">
-                <a href="mailto:sabrbysimran@gmail.com" aria-label="Email the Sabar atelier" className="flex items-center gap-2 text-[11px] font-medium text-[#FAF5EF]/65 transition hover:text-[#FAF5EF]">
-                  <MailIcon className="h-3.5 w-3.5" /> sabrbysimran@gmail.com
-                </a>
-                <p className="flex items-center gap-2 text-[11px] font-medium text-[#FAF5EF]/65">
-                  <MapPinIcon className="h-3.5 w-3.5" /> Dubai, UAE
-                </p>
-              </div>
-              <ul className="mt-5 flex items-center gap-2" aria-label="Social media">
-                {[
-                  { label: "Instagram", href: "https://instagram.com", icon: WhatsAppIcon },
-                  { label: "Pinterest", href: "https://pinterest.com", icon: LeafIcon },
-                  { label: "TikTok", href: "https://tiktok.com", icon: SparkleIcon },
-                ].map(({ label, href, icon: SocialIcon }) => (
-                  <li key={label}>
-                    <a href={href} target="_blank" rel="noreferrer" aria-label={`Sabr by Simran on ${label}`} className="flex h-8 w-8 items-center justify-center rounded-full border border-[#4A0E17]/15 bg-[#FAF5EF]/10 text-[#FAF5EF]/65 transition hover:border-darkText/35 hover:bg-[#FAF5EF] hover:text-[#FAF5EF]">
-                      <SocialIcon className="h-3.5 w-3.5" />
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            </div>
-
-            <nav aria-label="Customer Care">
-              <h3 className="text-[8px] font-bold uppercase tracking-[0.22em] text-[#FAF5EF]/50">Customer Care</h3>
-              <ul className="mt-4 space-y-2.5">
-                <li><a href="mailto:sabrbysimran@gmail.com" className="link-underline text-[11px] font-medium text-[#FAF5EF]/65 transition-colors duration-300 hover:text-[#FAF5EF]">Contact the atelier</a></li>
-                <li><a href="mailto:sabrbysimran@gmail.com?subject=Private%20fitting" className="link-underline text-[11px] font-medium text-[#FAF5EF]/65 transition-colors duration-300 hover:text-[#FAF5EF]">Book a private fitting</a></li>
-                <li><a href="#collection" className="link-underline text-[11px] font-medium text-[#FAF5EF]/65 transition-colors duration-300 hover:text-[#FAF5EF]">The Premiere</a></li>
-              </ul>
-            </nav>
-
-            <nav aria-label="Store Policies">
-              <h3 className="text-[8px] font-bold uppercase tracking-[0.22em] text-[#FAF5EF]/50">Store Policies</h3>
-              <ul className="mt-4 space-y-2.5">
-                <li><a href="#checkout" className="link-underline text-[11px] font-medium text-[#FAF5EF]/65 transition-colors duration-300 hover:text-[#FAF5EF]">Shipping & delivery</a></li>
-                <li><a href="#checkout" className="link-underline text-[11px] font-medium text-[#FAF5EF]/65 transition-colors duration-300 hover:text-[#FAF5EF]">Returns & exchanges</a></li>
-                <li><a href="#contact" className="link-underline text-[11px] font-medium text-[#FAF5EF]/65 transition-colors duration-300 hover:text-[#FAF5EF]">Privacy & terms</a></li>
-              </ul>
-            </nav>
-
-            <nav aria-label="Order Tracking">
-              <h3 className="text-[8px] font-bold uppercase tracking-[0.22em] text-[#FAF5EF]/50">Order Tracking</h3>
-              <ul className="mt-4 space-y-2.5">
-                <li><a href="mailto:sabrbysimran@gmail.com?subject=Order%20tracking" className="link-underline text-[11px] font-medium text-[#FAF5EF]/65 transition-colors duration-300 hover:text-[#FAF5EF]">Track your order</a></li>
-                <li><a href="mailto:sabrbysimran@gmail.com?subject=Return" className="link-underline text-[11px] font-medium text-[#FAF5EF]/65 transition-colors duration-300 hover:text-[#FAF5EF]">Start a return</a></li>
-                <li><a href="#checkout" className="link-underline text-[11px] font-medium text-[#FAF5EF]/65 transition-colors duration-300 hover:text-[#FAF5EF]">Payment security</a></li>
-              </ul>
-            </nav>
-          </div>
-
-          <div className="flex flex-col gap-4 border-t border-[#4A0E17]/20 py-6 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex items-center gap-2">
-              <span className="text-[9px] font-semibold uppercase tracking-[0.12em] text-[#FAF5EF]/55">
-                © 2026
-              </span>
-            </div>
-            <div className="flex flex-wrap items-center gap-3 text-[8px] font-semibold uppercase tracking-[0.14em] text-[#FAF5EF]/50">
-              <span className="flex items-center gap-1.5"> Dubai, UAE</span>
-              <span aria-hidden="true">·</span>
-              <span>Prices in {currency}</span>
-              <span aria-hidden="true">·</span>
-              <a href="/" aria-label="Back to top" className="inline-flex items-center gap-1 text-[#FAF5EF]/60 transition hover:text-[#FAF5EF]">Back to top <ArrowUpRight className="h-3 w-3 -rotate-45" /></a>
-            </div>
-          </div>
-        </Reveal>
-      </footer>
+      <Footer currency={currency} onOpenReturnPolicy={() => {}} onOpenShippingPolicy={() => {}} />
     </div>
   );
 }

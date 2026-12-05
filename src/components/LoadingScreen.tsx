@@ -136,7 +136,7 @@ export default function LoadingScreen({ onComplete }: { onComplete: () => void }
       aria-label="Loading"
     >
       <div className="w-full max-w-xs px-8 text-center">
-        <img src="/logo-new.png" alt="" aria-hidden="true" className="h-10 w-auto object-contain" draggable={false} />
+        <img src="/logo.png" alt="Sabr by Simran" className="h-[110px] w-auto object-contain mx-auto" draggable={false} />
         <div className="mt-8">
           <div className="relative h-px w-full overflow-hidden bg-[#FAF5EF]/15">
             <div
