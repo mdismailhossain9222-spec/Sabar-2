@@ -70,7 +70,7 @@ export async function placeOrder(input: PlaceOrderInput): Promise<OrderResult> {
       reference: data.reference || data.order_id,
       order_id: data.order_id,
       token: data.token,
-      redirect_url: data.redirect_url,
+      redirect_url: data.redirect_url || data.url,
     };
   } catch (error) {
     console.error("[Order] API call failed:", error);

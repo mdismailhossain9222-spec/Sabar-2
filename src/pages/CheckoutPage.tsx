@@ -214,7 +214,8 @@ export default function CheckoutPage() {
     });
   };
 
-  const submitOrder = async () => {
+  const submitOrder = async (e: React.FormEvent) => {
+    e.preventDefault();
     const nextErrors: CheckoutErrors = {};
 
     if (customer.fullName.trim().length < 2) {
@@ -322,11 +323,13 @@ export default function CheckoutPage() {
     if (paymentMethod === "cod") {
       if (result.order_id && result.token) {
         setNavigating(true);
+        clearCart();
         window.location.replace(`/receipt?order_id=${result.order_id}&token=${result.token}`);
         return;
       }
       if (result.redirect_url) {
         setNavigating(true);
+        clearCart();
         window.location.replace(result.redirect_url);
         return;
       }
@@ -335,6 +338,7 @@ export default function CheckoutPage() {
     // Card/Apple/Google with Stripe configured: use redirect_url (Stripe)
     if (STRIPE_KEY_PRESENT && result.redirect_url) {
       setNavigating(true);
+      clearCart();
       window.location.replace(result.redirect_url);
       return;
     }
@@ -343,6 +347,7 @@ export default function CheckoutPage() {
     if (!STRIPE_KEY_PRESENT && (paymentMethod === "card" || paymentMethod === "apple" || paymentMethod === "google")) {
       if (result.order_id && result.token) {
         setNavigating(true);
+        clearCart();
         window.location.replace(`/payment/mock?order_id=${result.order_id}&token=${result.token}`);
         return;
       }
